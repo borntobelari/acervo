@@ -56,7 +56,7 @@ export function AcervoSala() {
         </div>
 
         <Segmentado rotulo="Modo de exibição" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
-        <div className="mt-3">
+        <div className="filtros mt-3">
           <Chips rotulo="Filtrar por categoria" opcoes={FILTROS} valor={filtro} aoMudar={setFiltro} />
         </div>
       </div>

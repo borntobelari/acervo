@@ -23,8 +23,7 @@
   button { cursor: pointer; background: none; border: 0; min-height: 44px; }
   :focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
   dl, dd { margin: 0; }
-  /* O preflight do v4 zera o botão de arquivo e o campo de data; o protótipo (v3) os mantinha nativos. */
-  ::file-selector-button { all: revert; appearance: button; font: inherit; }
+  /* O preflight do v4 zera o campo de data; o protótipo (v3) o mantinha nativo. */
   ::-webkit-date-and-time-value { min-height: revert; text-align: revert; }
   ::-webkit-datetime-edit-fields-wrapper { padding: revert; }
   ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field,
@@ -219,6 +218,15 @@
     background: repeating-linear-gradient(transparent 0 31px, var(--line) 31px 32px);
     line-height: 32px; padding: 0 10px; min-height: 160px; border: 1px solid var(--line);
   }
+  /* Campo de foto: input escondido (acessível) + pílula no estilo do app + nome do arquivo. */
+  .arquivo {
+    display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0;
+    border-bottom: 1px solid var(--ink); cursor: pointer;
+  }
+  .arquivo .pill { display: inline-flex; align-items: center; flex: none; min-height: 36px; padding: 0 16px; }
+  .arquivo input:focus-visible + .pill { outline: 2px solid var(--stamp); outline-offset: 2px; }
+  .arquivo:active .pill { transform: scale(.97); }
+  .arquivo-nome { min-width: 0; overflow-wrap: anywhere; }
   /* Select: mesmo traço dos outros campos (só filete inferior) e chevron fino em tinta. */
   select.in {
     appearance: none; cursor: pointer; padding-right: 28px;
@@ -308,6 +316,20 @@
     .abertura > .seg, .abertura > .pill { justify-self: start; }
     .abertura > .featw { grid-column: 2; grid-row: 1 / -1; margin: 28px 0 0; }
   }
+  /*
+    Desktop: quando os sete chips não cabem numa linha (ex.: gaveta aberta), eles quebram
+    em 4 + 3 em vez de rolar na horizontal (rolar de lado com mouse é ruim e parecem cortados).
+    No celular/tablet o container "filtros" não existe, então a rolagem por toque continua.
+  */
+  @media (min-width: 1024px) {
+    .filtros { container: filtros / inline-size; }
+  }
+  @container filtros (max-width: 599px) {
+    .chips { display: grid; grid-template-columns: repeat(4, max-content); overflow: visible; }
+  }
+  @container filtros (max-width: 359px) {
+    .chips { display: flex; flex-wrap: wrap; }
+  }
   @container (max-width: 759px) {
     .xt { display: none; }
     .irow { grid-template-columns: 52px 64px minmax(0, 1fr); }
@@ -317,7 +339,7 @@
 
   /* ---------- hover só com ponteiro fino ---------- */
   @media (hover: hover) and (pointer: fine) {
-    .pill:hover { background: color-mix(in srgb, var(--ice) 45%, transparent); }
+    .pill:hover, .arquivo:hover .pill { background: color-mix(in srgb, var(--ice) 45%, transparent); }
     .irow:hover .t, .erow:hover .t { font-style: italic; }
     .nav .plus:hover { transform: rotate(90deg); }
     .sn:hover { padding-left: 6px; color: var(--ink); }

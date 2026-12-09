@@ -30,6 +30,7 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
     tipo: "poema", autora: "eu", corpo: "", dono: "duas", categoriaDesejo: "experiencia",
     ...edicao,
   }));
+  const [nomeArquivo, setNomeArquivo] = useState<string | null>(null);
   const editando = Boolean(edicao);
   const ok = f.titulo.trim() !== "" && (f.tipoRegistro !== "texto" || f.corpo.trim() !== "");
   const set = <K extends keyof FormRegistro>(k: K, v: FormRegistro[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -68,15 +69,23 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
       {f.tipoRegistro === "memoria" && (
         <div>
           <Campo rotulo="Foto">
-            <input
-              className="in"
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const arquivo = e.target.files?.[0];
-                if (arquivo) set("imagem", URL.createObjectURL(arquivo));
-              }}
-            />
+            <span className="arquivo">
+              <input
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const arquivo = e.target.files?.[0];
+                  if (!arquivo) return;
+                  set("imagem", URL.createObjectURL(arquivo));
+                  setNomeArquivo(arquivo.name);
+                }}
+              />
+              <span className="pill" aria-hidden="true">
+                {f.imagem ? "Trocar foto" : "Escolher foto"}
+              </span>
+              <span className="mono text-soft arquivo-nome">{nomeArquivo ?? (f.imagem ? "foto atual" : "nenhuma foto escolhida")}</span>
+            </span>
           </Campo>
           <Campo rotulo="Categoria">
             <select className="in" value={f.categoria} onChange={(e) => set("categoria", e.target.value as FormRegistro["categoria"])}>
