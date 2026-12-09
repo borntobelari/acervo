@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Acervo</title>
+<meta name="claude:search" content="Protótipo de um acervo pessoal de casal: fichas de memórias com fotos e números de tombo, escritos (poemas, cartas, bilhetes) e lista de desejos compartilhada. Estilo catálogo de museu, em papel cinza-pérola com vidro fosco em pastéis.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>document.documentElement.dataset.theme='light'</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital@0;1&family=DM+Mono&family=Bodoni+Moda:ital@0;1&family=EB+Garamond:ital@0;1&family=IBM+Plex+Mono&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--paper:#ECEEF1;--ink:#14141A;--soft:#53545E;--mist:#D8DCE1;--ice:#CFE3F5;--lav:#D8CFEF;--rose:#F3D9E2;--stamp:#2B2F4A;--glass:rgba(236,238,241,.78);--line:rgba(18,18,20,.18);
+--disp:'Instrument Serif',serif;--read:'Newsreader',serif;--mono:'DM Mono',monospace}
+.never-dark{--paper:#0B0B12;--ink:#ECE9F2;--soft:#A9A9B8;--mist:#17171F;--ice:#BFD8F2;--lav:#B9AEE0;--rose:#F0CFDB;--stamp:#B9AEE0;--glass:rgba(23,23,31,.78);--line:rgba(236,233,242,.2);
+--disp:'Bodoni Moda',serif;--read:'EB Garamond',serif;--mono:'IBM Plex Mono',monospace}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--read);transition:background .4s,color .4s}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.never-dark body{background:radial-gradient(1.5px 1.5px at 20% 12%,#ECE9F2aa,transparent),radial-gradient(1px 1px at 78% 8%,#ECE9F2aa,transparent),radial-gradient(1px 1px at 60% 30%,#ECE9F277,transparent),radial-gradient(1.5px 1.5px at 12% 46%,#ECE9F266,transparent),var(--paper)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;min-height:44px}
+:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+#app{min-height:100dvh;position:relative;padding-bottom:96px}.side{display:none}.mn{min-width:0}
+.mono{font:12px/1.4 var(--mono);letter-spacing:.04em}
+.disp{font-family:var(--disp);font-weight:400;line-height:1}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:flex;justify-content:space-between;align-items:center;padding:0 20px;background:var(--glass);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.pg{padding:28px 20px;position:relative;overflow:hidden}
+.orb{position:absolute;top:-60px;right:-80px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--ice),var(--lav) 55%,transparent 72%);opacity:.55;filter:blur(30px);pointer-events:none;animation:orb 1.6s ease-out both}
+@keyframes orb{from{opacity:0;transform:scale(.7)}}
+.h1{font-size:76px;margin:6px 0 0;position:relative;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.lede{font-style:italic;color:var(--soft);margin:6px 0 20px;position:relative}
+.pill{border:1px solid var(--ink);border-radius:999px;padding:0 20px;position:relative;font:13px var(--mono);transition:background .25s,transform .2s}
+.pill:hover{background:color-mix(in srgb,var(--ice) 45%,transparent)}.pill:active{transform:scale(.97)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.chips button{flex:none;border:1px solid var(--line);border-radius:999px;padding:0 14px;font:13px var(--mono);min-height:44px;transition:background .25s}
+.chips .on{background:var(--lav);border-color:var(--ink);color:#121214}
+.seg{display:flex;gap:20px;margin:22px 0 4px;border-bottom:1px solid var(--line)}
+.seg button{font:13px var(--mono);color:var(--soft);border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg .on{color:var(--ink);border-color:var(--ink)}
+.plate{position:relative;padding:8px;border:1px solid var(--line);background:var(--paper)}
+.plate .img{width:100%;height:100%;display:grid;place-items:center;background-size:cover!important}
+.ph{font:italic 34px var(--disp);opacity:.3}
+.tb{position:absolute;left:14px;bottom:14px;font:11px var(--mono);padding:2px 6px;background:var(--glass);backdrop-filter:blur(8px);color:var(--ink)}
+.mini .tb{display:none}
+.irow{display:grid;grid-template-columns:52px 64px 1fr;gap:14px;align-items:center;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}
+.irow:hover .t{font-style:italic}
+.t{font:24px/1.1 var(--disp)}
+.col{columns:2;column-gap:16px}.col>*{break-inside:avoid;margin-bottom:18px;display:block;text-align:left;width:100%}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);z-index:20;display:grid;grid-template-columns:1fr 1fr 64px 1fr;align-items:center;padding:6px 8px env(safe-area-inset-bottom,0px);background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);border-top:1px solid var(--line)}
+.nav button{font:italic 20px var(--disp);color:var(--soft);padding-top:4px;position:relative}
+.nav .on{color:var(--ink)}.nav .on::after{content:"";position:absolute;left:50%;bottom:6px;width:18px;height:1px;background:var(--ink);transform:translateX(-50%)}
+.nav .plus{width:48px;height:48px;min-height:48px;margin:auto;border-radius:50%;border:1px solid var(--ink);font:300 26px/1 var(--read);color:var(--ink);background:linear-gradient(135deg,var(--ice),var(--lav));padding:0;transition:transform .3s}
+.nav .plus:hover{transform:rotate(90deg)}.nav .plus::after{display:none}
+.ov{position:fixed;inset:0;z-index:30;background:rgba(12,12,20,.38);backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:flex-end;animation:fi .25s}
+@keyframes fi{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet{width:min(430px,100%);max-height:94dvh;overflow:auto;background:var(--glass);backdrop-filter:blur(24px) saturate(1.2);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 22px calc(28px + env(safe-area-inset-bottom,0px));animation:up .45s cubic-bezier(.2,.8,.2,1)}
+dl{margin:18px 0}dl>div{display:grid;grid-template-columns:110px 1fr;padding:8px 0;border-top:1px solid var(--line)}dt{font:12px var(--mono);color:var(--soft)}dd{margin:0}
+.note{font-style:italic;border-left:1px solid var(--ink);padding-left:14px;margin:12px 0}
+.stamp{display:inline-grid;place-items:center;width:68px;height:68px;border-radius:50%;color:var(--stamp);font:11px/1.3 var(--mono);text-align:center;transform:rotate(-9deg);box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px var(--stamp),0 0 0 1px var(--stamp);animation:st .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes st{from{transform:rotate(-35deg) scale(2);opacity:0}}
+.wish{padding:16px 0;border-bottom:1px solid var(--line);display:flex;gap:14px;justify-content:space-between;align-items:flex-start}
+.tag{font:12px var(--mono);color:var(--soft)}
+.lbl{display:block;font:12px var(--mono);color:var(--soft);margin:14px 0 4px}
+.in{width:100%;background:transparent;border:0;border-bottom:1px solid var(--ink);padding:8px 0;border-radius:0;min-height:44px}
+textarea.in{border:1px solid var(--line);padding:10px;min-height:110px}
+.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:40;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--ink);padding:10px 16px;font:12px var(--mono);animation:up .35s both;max-width:90%}
+.body p,.body{white-space:pre-line}
+:root{--ease:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1)}
+.h1+.lede::after{content:"";display:block;height:5px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin-top:18px}
+.plate::before{content:"";position:absolute;inset:3px;border:1px solid var(--line);pointer-events:none;z-index:1}
+.arch .plate,.arch .plate::before,.arch .img{border-radius:999px 999px 0 0}
+.xt{display:none}
+.orn{border:0;text-align:center;margin:24px 0;color:var(--soft);font:15px var(--disp)}.orn::before{content:"— ✦ —"}
+.erow{display:grid;grid-template-columns:104px 1fr auto;gap:16px;align-items:baseline;width:100%;max-width:920px;text-align:left;padding:18px 0;border-bottom:1px solid var(--line)}
+.erow:hover .t{font-style:italic}
+.nav{width:100%}.sheet{width:min(560px,100%)}
+.irow,.erow,.pill,.chips button{transition-timing-function:var(--ease)}
+.pill:active,.chips button:active{transform:scale(.97)}
+@media(min-width:1024px){
+#app{display:grid;grid-template-columns:288px minmax(0,1fr);padding-bottom:0}
+.nav{display:none}
+.side{display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;padding:36px 26px;border-right:1px solid var(--line);background:var(--glass);backdrop-filter:blur(16px)}
+.brand{font:italic 52px/1 var(--disp)}
+.sn{display:grid;grid-template-columns:36px 1fr auto;align-items:baseline;gap:6px;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line);color:var(--soft);transition:color .2s,padding-left .3s var(--ease)}
+.sn.on{color:var(--ink)}.sn.on .t{font-style:italic}
+.pg{padding:56px 64px 80px}.h1{font-size:132px}
+.col{columns:3}
+.irow{grid-template-columns:92px 76px minmax(0,1.5fr) 1fr 1.2fr 110px;gap:24px}
+.xt{display:block}
+.gw{display:grid;grid-template-columns:1fr 1fr;column-gap:56px}
+.ov{background:transparent;backdrop-filter:none;justify-content:flex-end;align-items:stretch;pointer-events:none}
+.sheet{pointer-events:auto;width:min(520px,42vw);height:100dvh;max-height:100dvh;border-radius:0;border-width:0 0 0 1px;animation:sl .45s var(--drawer)}
+#app.dr .mn{margin-right:min(520px,42vw)}.mn{transition:margin .45s var(--drawer)}
+.toast{bottom:28px}
+}
+@media(hover:hover) and (pointer:fine){.sn:hover{padding-left:6px;color:var(--ink)}}
+@keyframes sl{from{transform:translateX(32px);opacity:0}}
+.pg::before{content:"";position:absolute;top:-140px;right:-140px;width:440px;height:440px;border-radius:50%;border:1px dotted var(--soft);opacity:.55;pointer-events:none;box-shadow:0 0 0 46px transparent,0 0 0 47px var(--line)}
+.plate::after{content:"";position:absolute;inset:-5px;pointer-events:none;background:linear-gradient(var(--soft),var(--soft)) 0 0/9px 1px,linear-gradient(var(--soft),var(--soft)) 0 0/1px 9px,linear-gradient(var(--soft),var(--soft)) 100% 0/9px 1px,linear-gradient(var(--soft),var(--soft)) 100% 0/1px 9px,linear-gradient(var(--soft),var(--soft)) 0 100%/9px 1px,linear-gradient(var(--soft),var(--soft)) 0 100%/1px 9px,linear-gradient(var(--soft),var(--soft)) 100% 100%/9px 1px,linear-gradient(var(--soft),var(--soft)) 100% 100%/1px 9px;background-repeat:no-repeat}
+.arch{position:relative}.arch::before{content:"✦";position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--soft);z-index:2}
+.orn::before{content:"— ☾ ✦ ☽ —"}
+.seg{display:inline-flex;gap:0;border:1px solid var(--ink);border-radius:999px;padding:3px;margin:22px 0 4px}
+.seg button{border-radius:999px;padding:0 18px;min-height:40px;margin:0;border:0;color:var(--ink);transition:background .25s var(--ease),color .25s var(--ease)}
+.seg .on{background:var(--ink);color:var(--paper)}
+textarea.in{background:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);line-height:32px;padding:0 10px;min-height:160px;border:1px solid var(--line);border-top:0}
+.rn{font:italic 18px var(--disp);color:var(--soft)}.grp{font:italic 15px var(--disp);color:var(--soft);margin:6px 0 4px}
+.sn{grid-template-columns:auto 1fr auto;border-top:0;padding:9px 0}.sn .ld{border-bottom:1px dotted var(--soft);align-self:end;margin-bottom:7px}
+.feat{display:none}
+@media(min-width:1280px){.feat{display:flex;gap:20px;position:absolute;top:84px;right:64px;width:min(400px,32%)}}
+:root{color-scheme:light}html{-webkit-tap-highlight-color:transparent}
+.pg{container-type:inline-size;padding-inline:clamp(20px,4vw,64px)}
+.h1{font-size:clamp(60px,17cqw,132px)}
+.t,.sheet h2,dd{overflow-wrap:anywhere}
+.featw{margin:26px 0 6px;position:relative}.feat{display:flex;gap:16px;position:static;width:auto}.feat>*{flex:1;min-width:0}
+@container (min-width:900px){.featw{position:absolute;top:84px;right:clamp(20px,4vw,64px);width:min(400px,36%);margin:0}}
+@container (max-width:759px){.xt{display:none}.irow{grid-template-columns:52px 64px minmax(0,1fr)}.gw{grid-template-columns:1fr}.col{columns:2}}
+@media(min-width:1024px){.mobonly{display:none}}
+.featw .grp{margin:0 0 20px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const h=(t,p,...c)=>React.createElement(t,p&&p.class?{...p,className:p.class,class:undefined}:p,...c);
+const html=htm.bind(h),{useState}=React;
+const PAL=[['#CFE3F5','#D8CFEF'],['#F3D9E2','#CFE3F5'],['#D8CFEF','#F3D9E2'],['#CFE3F5','#F3D9E2'],['#D8CFEF','#CFE3F5'],['#F3D9E2','#D8CFEF']];
+const CATS=['Show','Museu','Restaurante','Viagem','Selfie','Outros'];
+const M0=[
+['Hayley Williams, noite 1','2026-03-14','Show','São Paulo','Celular, luz de palco, tremida (com carinho)',[['Eu','Gritamos tanto que a voz foi embora antes do bis.'],['Ela','Guardei o ingresso na carteira.']]],
+['Aespa','2026-08-23','Show','São Paulo','Celular, contraluz',[['Ela','As luzes pareciam um céu inteiro só nosso.']]],
+['Exposição, sábado de chuva','2026-06-06','Museu','Centro','Celular',[['Ela','Li cada etiqueta de parede. Você esperou sem reclamar.']]],
+['Jantar de aniversário','2026-09-12','Restaurante','Pinheiros','Analógica',[['Eu','Dividimos a sobremesa e o silêncio bom.']]],
+['Selfie no espelho do museu','2026-06-06','Selfie','Centro','Celular',[['Eu','A foto saiu torta e é a minha favorita.']]],
+['Fim de semana no litoral','2026-10-17','Viagem','Litoral norte','Analógica',[['Eu','Chuva o dia todo, nenhuma pressa.']]]
+].map((a,i)=>({id:i+1,n:i+1,t:a[0],d:a[1],cat:a[2],loc:a[3],tech:a[4],notes:a[5],c:PAL[i%6]}));
+const T0=[
+{id:1,t:'Constelação de bolso',k:'Poema',a:'Eu',d:'2026-05-02',ep:'para ela, depois do show',b:'Guardei teu riso no bolso\njunto com o ingresso amassado.\nDe noite ele acende,\nestrela pequena,\npra eu lembrar o caminho.\n\nSe a cidade apagar,\nbasta abrir a mão.'},
+{id:2,t:'Bilhete na garrafa de café',k:'Bilhete',a:'Ela',d:'2026-10-20',ep:'',b:'Deixei café pronto.\nBoa sorte na apresentação.\nVolto antes das oito.'},
+{id:3,t:'Carta sobre o primeiro museu',k:'Carta',a:'Eu',d:'2026-08-09',ep:'texto de exemplo',b:'Querida,\n\nLembro de te ver diante da vitrine, lendo a etiqueta com mais cuidado do que olhando a obra. Foi ali que entendi o seu jeito de amar: com atenção, com nome e data.\n\nÉ assim que eu te olho.'}];
+const W0=[['Show da Chappell Roan','Dos dois','Exp',['show'],'Cantar junto, de perto.'],['Vinil do Paramore','Eu','Obj',['música'],'Pra ouvir na vitrola.'],['Livro de arte para a estante','Ela','Obj',['livro'],'Capa dura, papel bom.'],['Exposição imersiva','Dos dois','Exp',['museu'],'Entrar dentro da obra.'],['Viagem de inverno','Ela','Exp',['viagem'],'Cobertor, chá e nenhum despertador.'],['O Fantasma da Ópera ao vivo','Dos dois','Exp',['teatro'],'Pra assistir de mãos dadas.']].map((a,i)=>({id:i+1,t:a[0],q:a[1]==='Dos dois'?'Das duas':a[1],c:a[2],tags:a[3],why:a[4]}));
+const tomb=(p,n)=>`${p}-2026.${String(n).padStart(3,'0')}`;
+const fmt=(d,s)=>{const x=new Date(d+'T12:00:00');return s?x.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.',''):x.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})};
+const catOf=w=>({show:'Show',museu:'Museu',viagem:'Viagem',restaurante:'Restaurante'}[w.tags[0]]||'Outros');
+
+const Plate=({m,ar='4/5',cls=''})=>html`<div class=${'plate '+cls} style=${{aspectRatio:ar}}><div class="img" style=${{background:m.img?`center url(${m.img})`:`linear-gradient(150deg,${m.c[0]},${m.c[1]})`}}>${!m.img&&html`<span class="ph">✦</span>`}</div><span class="tb">${tomb('AC',m.n)}</span></div>`;
+const Stamp=()=>html`<span class="stamp" role="img" aria-label="Vivemos isso">vivemos<br/>isso</span>`;
+const Chips=({o,v,s})=>html`<div class="chips" role="group">${o.map(x=>html`<button key=${x[0]} class=${v===x[0]?'on':''} aria-pressed=${v===x[0]} onClick=${()=>s(x[0])}>${x[1]||x[0]}</button>`)}</div>`;
+
+const Pen=()=>html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L17 4l3 3L8 19z"/><path d="M14 7l3 3"/></svg>`;
+function Ficha({m,close,again,pos,total,go,edit}){
+ return html`<div class="ov" onClick=${close}><article class="sheet" role="dialog" aria-label=${m.t} onClick=${e=>e.stopPropagation()}>
+ <div class="flex justify-between items-center"><span class="mono" style=${{color:'var(--soft)'}}>ficha ${pos} de ${total}</span><span class="flex"><button class="mono px-2" aria-label="Ficha anterior" onClick=${()=>go(-1)}>‹</button><button class="mono px-2" onClick=${()=>go(1)}>próxima ›</button><button class="px-2" aria-label="Editar peça" title="Editar" onClick=${edit}><${Pen}/></button><button class="mono px-2" onClick=${close}>Fechar</button></span></div>
+ <div class="arch"><${Plate} m=${m} ar="4/5"/></div>
+ <div class="flex justify-between items-start gap-3 mt-5"><h2 class="disp" style=${{fontSize:38}}>${m.t}</h2>${m.from&&html`<${Stamp}/>`}</div>
+ <dl>${[['Nº de tombo',tomb('AC',m.n)],['Data',fmt(m.d)],['Local',m.loc||'não informado'],['Categoria',m.cat],['Técnica',m.tech||'não informada'],['Procedência',m.notes[0]?(m.notes[0][0]==='Eu'?'registro meu':m.notes[0][0]==='Ela'?'registro dela':'registro nosso'):'registro conjunto'],['Status',m.from?'incorporada de um desejo':'catalogada']].map(([k,v])=>html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
+ <hr class="orn"/>${m.notes.map((n,i)=>html`<p class="note" key=${i}>${n[1]}<br/><span class="mono" style=${{color:'var(--soft)',fontStyle:'normal'}}>nota ${n[0]==='Eu'?'minha':n[0]==='Ela'?'dela':'nossa'}</span></p>`)}
+ ${again&&html`<button class="pill mt-4" onClick=${again}>Sortear outra</button>`}
+ </article></div>`}
+
+function Acervo({mems,open,rand}){
+ const [v,sv]=useState('i'),[f,sf]=useState('Todas');
+ const L=mems.filter(m=>f==='Todas'||m.cat===f).sort((a,b)=>b.d.localeCompare(a.d));
+ return html`<section class="pg"><div class="orb"></div>
+ <p class="mono" style=${{color:'var(--soft)',position:'relative'}}>coleção ✦ ${mems.length} peças catalogadas</p>
+ <h1 class="h1 disp">Acervo</h1><p class="lede">uma coleção de duas, catalogada à luz de vela.</p>
+ <button class="pill mobonly" onClick=${rand}>Lembrança aleatória</button><div class="featw"><p class="grp">últimas peças catalogadas</p><div class="feat">${[...mems].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,2).map((m,i)=>html`<button key=${m.id} class="arch" style=${{flex:1,marginTop:i?40:0,textAlign:'left'}} onClick=${()=>open(m)}><${Plate} m=${m} ar="3/4"/><span class="t block mt-2" style=${{fontSize:18}}>${m.t}</span><span class="mono" style=${{color:'var(--soft)'}}>${tomb('AC',m.n)}</span></button>`)}</div></div>
+ <div class="seg" role="tablist">${[['i','Índice'],['g','Galeria']].map(([k,l])=>html`<button key=${k} role="tab" class=${v===k?'on':''} onClick=${()=>sv(k)}>${l}</button>`)}</div>
+ <div class="mt-3"><${Chips} o=${[['Todas'],...CATS.map(c=>[c])]} v=${f} s=${sf}/></div>
+ ${L.length===0&&html`<p class="lede">Nenhuma peça nesta categoria ainda. Toque em + para registrar a primeira.</p>`}
+ ${v==='i'?L.map(m=>html`<button class="irow" key=${m.id} onClick=${()=>open(m)}><span class="mono" style=${{color:'var(--soft)'}}>${fmt(m.d,1)}</span><${Plate} m=${m} ar="1/1" cls="mini"/><span><span class="t">${m.t}</span><br/><span class="mono" style=${{color:'var(--soft)'}}>${tomb('AC',m.n)}, ${m.loc||m.cat}</span><span class="xt" style=${{fontStyle:'italic',color:'var(--soft)',fontSize:15,marginTop:4}}>${m.notes[0]?m.notes[0][1]:''}</span></span><span class="xt mono">${m.cat}<br/><span style=${{color:'var(--soft)'}}>${m.loc||'sem local'}</span></span><span class="xt mono" style=${{color:'var(--soft)'}}>${m.tech||'técnica não informada'}</span><span class="xt mono">${m.from?'incorporada':'catalogada'}</span></button>`)
+ :html`<div class="col">${L.map((m,i)=>html`<button key=${m.id} class=${i%3===1?'arch':''} onClick=${()=>open(m)}><${Plate} m=${m} ar=${i%3===1?'3/4':['4/5','1/1','3/4','5/4'][i%4]}/><span class="t block mt-2" style=${{fontSize:20}}>${m.t}</span><span class="mono" style=${{color:'var(--soft)'}}>${fmt(m.d,1)}</span></button>`)}</div>`}
+ </section>`}
+
+function Escritos({txt,edit}){
+ const [o,so]=useState(null),[z,sz]=useState(19);
+ return html`<section class="pg"><div class="orb" style=${{background:'radial-gradient(circle at 40% 40%,var(--rose),var(--lav) 55%,transparent 72%)'}}></div>
+ <p class="mono" style=${{color:'var(--soft)',position:'relative'}}>biblioteca ✦ ${txt.length} textos</p>
+ <h1 class="h1 disp">Escritos</h1><p class="lede">poemas, cartas e bilhetes, de nós duas.</p>
+ ${txt.map(x=>html`<button key=${x.id} class="erow" onClick=${()=>so(x)}><span class="mono" style=${{color:'var(--soft)'}}>${tomb('ES',x.id)}<br/>${x.k}</span><span><span class="t">${x.t}</span><br/><span class="mono" style=${{color:'var(--soft)'}}>por ${x.a==='Eu'?'mim':'ela'}, ${fmt(x.d,1)}</span><br/><span style=${{fontStyle:'italic',color:'var(--soft)'}}>${x.b.split('\n')[0]}</span></span><span class="xt mono" style=${{color:'var(--soft)'}}>${x.b.split('\n').filter(Boolean).length} linhas</span></button>`)}
+ ${o&&html`<div class="ov" onClick=${()=>so(null)}><article class="sheet" style=${{height:'100dvh',maxHeight:'100dvh',borderRadius:0}} onClick=${e=>e.stopPropagation()}>
+  <div class="flex justify-between items-center"><span class="flex"><button class="mono px-3" aria-label="Diminuir letra" onClick=${()=>sz(Math.max(16,z-2))}>A-</button><button class="mono px-3" aria-label="Aumentar letra" onClick=${()=>sz(Math.min(26,z+2))}>A+</button></span><span class="flex"><button class="px-2" aria-label="Editar texto" title="Editar" onClick=${()=>{edit(o);so(null)}}><${Pen}/></button><button class="mono px-2" onClick=${()=>so(null)}>Fechar</button></span></div>
+  <p class="mono mt-6" style=${{color:'var(--soft)'}}>${tomb('ES',o.id)}, ${o.k}</p>
+  <h2 class="disp mt-2" style=${{fontSize:48}}>${o.t}</h2>
+  ${o.ep&&html`<p style=${{fontStyle:'italic',color:'var(--soft)'}}>${o.ep}</p>`}
+  <div class="body mt-8" style=${{fontSize:z,lineHeight:1.75,maxWidth:'34ch'}}>${o.b}</div>
+  <p class="mono mt-8" style=${{color:'var(--soft)'}}>escrito por ${o.a==='Eu'?'mim':'ela'}, ${fmt(o.d)}</p></article></div>`}
+ </section>`}
+
+function Desejos({ws,live,open,mems,edit}){
+ const [p,sp]=useState('T'),[c,sc]=useState('T');
+ const L=ws.filter(w=>(p==='T'||w.q===p)&&(c==='T'||w.c===c));
+ const row=w=>html`<div class="wish" key=${w.id}><div><span class="tag">${tomb('DE',w.id)}, ${w.c==='Obj'?'objeto':'experiência'}, ${w.done?'vivido':'desejado'}</span><br/><span class="t">${w.t}</span><p style=${{fontStyle:'italic',margin:'2px 0',color:'var(--soft)'}}>${w.why}</p><span class="tag">${w.q==='Eu'?'meu':w.q==='Ela'?'dela':'das duas'}${w.tags.length?', '+w.tags.join(', '):''}</span><button class="px-2 align-middle" aria-label="Editar desejo" title="Editar" onClick=${()=>edit(w)}><${Pen}/></button></div>
+ ${w.done?html`<div class="text-center"><${Stamp}/><button class="mono block mx-auto" onClick=${()=>open(mems.find(m=>m.id===w.done))}>ver peça</button></div>`:html`<button class="pill flex-none" onClick=${()=>live(w)}>Vivemos isso!</button>`}</div>`;
+ return html`<section class="pg"><div class="orb" style=${{background:'radial-gradient(circle at 40% 40%,var(--lav),var(--ice) 55%,transparent 72%)'}}></div>
+ <p class="mono" style=${{color:'var(--soft)',position:'relative'}}>lista ✦ futuras aquisições</p>
+ <h1 class="h1 disp">Desejos</h1><p class="lede">o que queremos ganhar e viver juntas.</p>
+ <${Chips} o=${[['T','Todos'],['Eu','Meus'],['Ela','Dela'],['Das duas']]} v=${p} s=${sp}/>
+ <${Chips} o=${[['T','Todas'],['Obj','Presentes e objetos'],['Exp','Experiências']]} v=${c} s=${sc}/>
+ <div class="gw">${L.filter(w=>!w.done).map(row)}</div>
+ ${L.some(w=>w.done)&&html`<h3 class="disp mt-8" style=${{fontSize:30}}>Vividos</h3>`}<div class="gw">${L.filter(w=>w.done).map(row)}</div>
+ ${L.length===0&&html`<p class="lede">Nada por aqui com esses filtros. Que tal adicionar um desejo?</p>`}</section>`}
+
+function Add({close,add,init}){
+ const [f,sf]=useState({kind:'m',t:'',cat:'Show',d:'2026-12-08',n:'',a:'Eu',k:'Poema',b:'',q:'Das duas',c:'Exp',img:'',...(init?{kind:init.kind,id:init.id,...init.f}:{})});
+ const u=k=>e=>sf({...f,[k]:e.target.value}),ok=f.t.trim()&&(f.kind!=='t'||f.b.trim());
+ const F=(l,el)=>html`<label class="block"><span class="lbl">${l}</span>${el}</label>`;
+ const sel=(k,o)=>html`<select class="in" value=${f[k]} onChange=${u(k)}>${o.map(x=>html`<option key=${x[0]} value=${x[0]}>${x[1]||x[0]}</option>`)}</select>`;
+ return html`<div class="ov" onClick=${close}><form class="sheet" onSubmit=${e=>{e.preventDefault();ok&&add(f)}} onClick=${e=>e.stopPropagation()}>
+ <div class="flex justify-between items-center"><h2 class="disp" style=${{fontSize:34}}>${init?'Editar':'Registrar'}</h2><button type="button" class="mono px-2" onClick=${close}>Fechar</button></div>
+ <div class="seg" role="tablist" style=${{display:init?'none':undefined}}>${[['m','Memória'],['t','Texto'],['w','Desejo']].map(([k,l])=>html`<button type="button" key=${k} role="tab" class=${f.kind===k?'on':''} onClick=${()=>sf({...f,kind:k})}>${l}</button>`)}</div>
+ ${F('Título',html`<input class="in" value=${f.t} onChange=${u('t')} onInput=${u('t')}/>`)}
+ ${f.kind==='m'&&html`<div>${F('Foto',html`<input class="in" type="file" accept="image/*" onChange=${e=>{const x=e.target.files[0];x&&sf({...f,img:URL.createObjectURL(x)})}}/>`)}${F('Categoria',sel('cat',CATS.map(c=>[c])))}${F('Data',html`<input class="in" type="date" value=${f.d} onChange=${u('d')}/>`)}${F('Nota',html`<textarea class="in" value=${f.n} onChange=${u('n')} onInput=${u('n')}></textarea>`)}</div>`}
+ ${f.kind==='t'&&html`<div>${F('Tipo',sel('k',['Poema','Carta','Letra de música','Bilhete'].map(c=>[c])))}${F('Autora',sel('a',[['Eu'],['Ela']]))}${F('Texto',html`<textarea class="in" value=${f.b} onChange=${u('b')} onInput=${u('b')}></textarea>`)}</div>`}
+ ${f.kind==='w'&&html`<div>${F('De quem',sel('q',[['Eu','Meu'],['Ela','Dela'],['Das duas']]))}${F('Categoria',sel('c',[['Exp','Experiência, show ou lugar'],['Obj','Presente ou objeto']]))}</div>`}
+ <button type="submit" class="pill mt-6" style=${{opacity:ok?1:.45}}>${init?'Salvar alterações':f.kind==='m'?'Guardar no acervo':f.kind==='t'?'Guardar texto':'Guardar desejo'}</button>
+ </form></div>`}
+
+function App(){
+ const [th,st]=useState(document.documentElement.dataset.theme),[tab,sb]=useState('a'),[mems,sm]=useState(M0),[txt,stx]=useState(T0),[ws,sw]=useState(W0),[fi,sfi]=useState(null),[ad,sad]=useState(false),[ed,sed]=useState(null),[ts,sts]=useState('');
+ const say=s=>{sts(s);setTimeout(()=>sts(''),2800)};
+ const edit=(k,it)=>sed({kind:k,id:it.id,f:k==='m'?{t:it.t,cat:it.cat,d:it.d,n:it.notes[0]?it.notes[0][1]:'',a:it.notes[0]?it.notes[0][0]:'Eu',img:it.img||''}:k==='t'?{t:it.t,k:it.k,a:it.a,b:it.b}:{t:it.t,q:it.q,c:it.c}});
+ const toggle=()=>{const n=th==='dark'?'light':'dark';document.documentElement.dataset.theme=n;st(n)};
+ const rand=()=>{const p=mems.filter(m=>!fi||m.id!==fi.id);sfi(p[Math.floor(Math.random()*p.length)])};
+ const live=w=>{const n=mems.length+1,m={id:n,n,t:w.t,d:'2026-12-08',cat:catOf(w),loc:'',tech:'',notes:[['Nós','Nasceu de um desejo da lista.']],from:w.id,c:PAL[n%6]};sm([...mems,m]);sw(ws.map(x=>x.id===w.id?{...x,done:n}:x));say('Incorporado ao acervo: '+tomb('AC',n))};
+ const add=f=>{if(f.id){if(f.kind==='m')sm(mems.map(x=>x.id===f.id?{...x,t:f.t,cat:f.cat,d:f.d,img:f.img||x.img,notes:f.n?[[f.a||'Eu',f.n],...x.notes.slice(1)]:x.notes.slice(1)}:x));if(f.kind==='t')stx(txt.map(x=>x.id===f.id?{...x,t:f.t,k:f.k,a:f.a,b:f.b}:x));if(f.kind==='w')sw(ws.map(x=>x.id===f.id?{...x,t:f.t,q:f.q,c:f.c}:x));sed(null);say('Alterações salvas');return}
+  if(f.kind==='m'){const n=mems.length+1;sm([...mems,{id:n,n,t:f.t,d:f.d,cat:f.cat,loc:'',tech:f.img?'Foto enviada':'',notes:f.n?[[f.a||'Eu',f.n]]:[],c:PAL[n%6],img:f.img}]);sb('a');say('Guardado: '+tomb('AC',n))}
+  if(f.kind==='t'){stx([...txt,{id:txt.length+1,t:f.t,k:f.k,a:f.a,d:'2026-12-08',ep:'',b:f.b}]);sb('e');say('Texto guardado')}
+  if(f.kind==='w'){sw([...ws,{id:ws.length+1,t:f.t,q:f.q,c:f.c,tags:[],why:''}]);sb('d');say('Desejo guardado')}
+  sad(false)};
+ return html`<div id="app" class=${fi||ad||ed?'dr':''}><aside class="side"><span class="brand">Acervo</span><p class="mono" style=${{color:'var(--soft)',margin:'8px 0 30px'}}>${mems.length} peças catalogadas</p><p class="grp">salas</p>${[['a','i','Acervo',mems.length],['e','ii','Escritos',txt.length],['d','iii','Desejos',ws.length]].map(([k,c,l,n])=>html`<button key=${k} class=${'sn '+(tab===k?'on':'')} aria-current=${tab===k} onClick=${()=>sb(k)}><span class="t">${l}</span><span class="ld"></span><span class="mono">${String(n).padStart(2,'0')}</span></button>`)}<div style=${{marginTop:28}}><button class="pill w-full" onClick=${()=>sad(true)}>Registrar</button><button class="pill w-full mt-3" onClick=${rand}>Lembrança aleatória</button></div><div style=${{marginTop:'auto'}}><hr class="orn"/><p class="mono" style=${{color:'var(--soft)',textAlign:'center'}}>uma coleção de duas</p></div></aside><div class="mn"><header class="top"><span class="mono" style=${{color:'var(--soft)'}}>protótipo, dados de exemplo</span>
+ </header>
+ ${tab==='a'&&html`<${Acervo} mems=${mems} open=${sfi} rand=${rand}/>`}
+ ${tab==='e'&&html`<${Escritos} txt=${txt} edit=${it=>edit('t',it)}/>`}
+ ${tab==='d'&&html`<${Desejos} ws=${ws} live=${live} open=${sfi} mems=${mems} edit=${it=>edit('w',it)}/>`}
+ </div><nav class="nav" aria-label="Navegação principal">${[['a','Acervo'],['e','Escritos']].map(([k,l])=>html`<button key=${k} class=${tab===k?'on':''} aria-current=${tab===k} onClick=${()=>sb(k)}>${l}</button>`)}
+ <button class="plus" aria-label="Registrar novo item" onClick=${()=>sad(true)}>+</button>
+ <button class=${tab==='d'?'on':''} aria-current=${tab==='d'} onClick=${()=>sb('d')}>Desejos</button></nav>
+ ${fi&&(()=>{const o=[...mems].sort((a,b)=>b.d.localeCompare(a.d)),i=Math.max(0,o.findIndex(x=>x.id===fi.id));return html`<${Ficha} m=${fi} close=${()=>sfi(null)} again=${rand} pos=${i+1} total=${o.length} go=${d=>sfi(o[(i+d+o.length)%o.length])} edit=${()=>{edit('m',fi);sfi(null)}}/>`})()}
+ ${(ad||ed)&&html`<${Add} close=${()=>{sad(false);sed(null)}} add=${add} init=${ed}/>`}
+ ${ts&&html`<div class="toast" role="status">${ts}</div>`}</div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
