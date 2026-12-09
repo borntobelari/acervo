@@ -1,0 +1,45 @@
+import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Gradiente, TipoEscrito, Voz } from "./tipos";
+
+export const CATEGORIAS_MEMORIA: readonly { valor: CategoriaMemoria; rotulo: string }[] = [
+  { valor: "show", rotulo: "Show" },
+  { valor: "museu", rotulo: "Museu" },
+  { valor: "restaurante", rotulo: "Restaurante" },
+  { valor: "viagem", rotulo: "Viagem" },
+  { valor: "selfie", rotulo: "Selfie" },
+  { valor: "outros", rotulo: "Outros" },
+];
+
+export const rotuloCategoria = (c: CategoriaMemoria) =>
+  CATEGORIAS_MEMORIA.find((x) => x.valor === c)?.rotulo ?? "Outros";
+
+export const TIPOS_ESCRITO: readonly { valor: TipoEscrito; rotulo: string }[] = [
+  { valor: "poema", rotulo: "Poema" },
+  { valor: "carta", rotulo: "Carta" },
+  { valor: "letra", rotulo: "Letra de música" },
+  { valor: "bilhete", rotulo: "Bilhete" },
+  { valor: "texto", rotulo: "Texto" },
+];
+
+export const rotuloTipo = (t: TipoEscrito) => TIPOS_ESCRITO.find((x) => x.valor === t)?.rotulo ?? "Texto";
+
+export const rotuloCategoriaDesejo = (c: CategoriaDesejo) => (c === "objeto" ? "objeto" : "experiência");
+
+/** Mapeamento do "Vivemos isso!" pela primeira tag do desejo (seção 2.5). */
+export function categoriaDoDesejo(d: Desejo): CategoriaMemoria {
+  const mapa: Record<string, CategoriaMemoria> = { show: "show", museu: "museu", viagem: "viagem", restaurante: "restaurante" };
+  return mapa[d.tags[0] ?? ""] ?? "outros";
+}
+
+/** "nota minha" / "nota dela" / "nota nossa" */
+export const assinaturaNota = (v: Voz) => (v === "eu" ? "minha" : v === "ela" ? "dela" : "nossa");
+/** "registro meu" / "registro dela" / "registro nosso" */
+export const procedencia = (v: Voz) => (v === "eu" ? "registro meu" : v === "ela" ? "registro dela" : "registro nosso");
+/** "por mim" / "por ela" */
+export const pronomeAutora = (a: Autora) => (a === "eu" ? "mim" : "ela");
+/** "meu" / "dela" / "das duas" */
+export const rotuloDono = (d: Autora | null) => (d === "eu" ? "meu" : d === "ela" ? "dela" : "das duas");
+
+/** Pares de gradiente dos placeholders (seção 1.2). */
+export const GRADIENTES: readonly Gradiente[] = [
+  ["ice", "lav"], ["rose", "ice"], ["lav", "rose"], ["ice", "rose"], ["lav", "ice"], ["rose", "lav"],
+];

@@ -1,0 +1,39 @@
+/* Tokens do Acervo (docs/ACERVO.md, seção 1.2). Só tema claro: sem prefers-color-scheme, sem data-theme. */
+:root {
+  color-scheme: light;
+  --paper: #ECEEF1;                 /* papel cinza-pérola frio (fundo) */
+  --ink:   #14141A;                 /* tinta, texto principal */
+  --soft:  #53545E;                 /* texto secundário, metadados */
+  --mist:  #D8DCE1;                 /* cinza névoa, superfícies neutras */
+  --ice:   #CFE3F5;                 /* azul-gelo (pastel) */
+  --lav:   #D8CFEF;                 /* lavanda (pastel) */
+  --rose:  #F3D9E2;                 /* rosa claro (pastel) */
+  --stamp: #2B2F4A;                 /* azul-noite do carimbo e do foco */
+  --glass: rgba(236, 238, 241, .78);/* vidro fosco */
+  --line:  rgba(18, 18, 20, .18);   /* filetes e divisórias */
+  --ease:   cubic-bezier(.23, 1, .32, 1);
+  --drawer: cubic-bezier(.32, .72, 0, 1);
+
+  /* Fontes carregadas via next/font (variáveis definidas no <html>) */
+  --disp: var(--font-instrument-serif), serif;
+  --read: var(--font-newsreader), serif;
+  --mono: var(--font-dm-mono), monospace;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-mist: var(--mist);
+  --color-ice: var(--ice);
+  --color-lav: var(--lav);
+  --color-rose: var(--rose);
+  --color-stamp: var(--stamp);
+  --color-glass: var(--glass);
+  --color-line: var(--line);
+  --font-disp: var(--disp);
+  --font-read: var(--read);
+  --font-mono: var(--mono);
+  --ease-acervo: var(--ease);
+  --ease-drawer: var(--drawer);
+}
