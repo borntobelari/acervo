@@ -26,7 +26,7 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
 export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
   const { fechar, salvar } = useAcervo();
   const [f, setF] = useState<FormRegistro>(() => ({
-    tipoRegistro: "memoria", titulo: "", categoria: "show", data: hojeISO(), nota: "", autoraNota: "eu", imagem: "",
+    tipoRegistro: "memoria", titulo: "", categoria: "show", data: hojeISO(), nota: "", autoraNota: "eu", imagem: "", tecnica: "",
     tipo: "poema", autora: "eu", corpo: "", dono: "duas", categoriaDesejo: "experiencia",
     ...edicao,
   }));
@@ -89,6 +89,9 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
           </Campo>
           <Campo rotulo="Data">
             <input className="in" type="date" value={f.data} onChange={(e) => set("data", e.target.value)} />
+          </Campo>
+          <Campo rotulo="Técnica">
+            <input className="in" value={f.tecnica} placeholder="ex.: celular, luz de palco" onChange={(e) => set("tecnica", e.target.value)} />
           </Campo>
           <Campo rotulo="Nota">
             <textarea className="in" value={f.nota} onChange={(e) => set("nota", e.target.value)} />

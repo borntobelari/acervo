@@ -29,33 +29,36 @@ export function AcervoSala() {
 
   return (
     <section className="pg">
-      <CabecalhoPagina
-        linha={`coleção ✦ ${memorias.length} peças catalogadas`}
-        titulo="Acervo"
-        subtitulo="uma coleção de duas, catalogada à luz de vela."
-      />
-      <button type="button" className="pill mobonly" onClick={sortear}>
-        Lembrança aleatória
-      </button>
+      {/* Abertura: em áreas ≥ 900px vira grade com os destaques numa coluna à direita. */}
+      <div className="abertura">
+        <CabecalhoPagina
+          linha={`coleção ✦ ${memorias.length} peças catalogadas`}
+          titulo="Acervo"
+          subtitulo="uma coleção de duas, catalogada à luz de vela."
+        />
+        <button type="button" className="pill mobonly" onClick={sortear}>
+          Lembrança aleatória
+        </button>
 
-      <div className="featw">
-        <p className="grp">últimas peças catalogadas</p>
-        <div className="feat">
-          {ordem.slice(0, 2).map((m, i) => (
-            <button key={m.id} type="button" className="arch" style={{ marginTop: i ? 40 : 0, textAlign: "left" }} onClick={() => abrirFicha(m.id)}>
-              <Chapa memoria={m} proporcao="3/4" />
-              <span className="t block mt-2" style={{ fontSize: 18 }}>
-                {m.titulo}
-              </span>
-              <span className="mono text-soft">{m.tombo}</span>
-            </button>
-          ))}
+        <div className="featw">
+          <p className="grp">últimas peças catalogadas</p>
+          <div className="feat">
+            {ordem.slice(0, 2).map((m, i) => (
+              <button key={m.id} type="button" className="arch" style={{ marginTop: i ? 40 : 0, textAlign: "left" }} onClick={() => abrirFicha(m.id)}>
+                <Chapa memoria={m} proporcao="3/4" />
+                <span className="t block mt-2" style={{ fontSize: 18 }}>
+                  {m.titulo}
+                </span>
+                <span className="mono text-soft">{m.tombo}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <Segmentado rotulo="Modo de exibição" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
-      <div className="mt-3">
-        <Chips rotulo="Filtrar por categoria" opcoes={FILTROS} valor={filtro} aoMudar={setFiltro} />
+        <Segmentado rotulo="Modo de exibição" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
+        <div className="mt-3">
+          <Chips rotulo="Filtrar por categoria" opcoes={FILTROS} valor={filtro} aoMudar={setFiltro} />
+        </div>
       </div>
 
       {lista.length === 0 && <p className="lede">Nenhuma peça nesta categoria ainda. Toque em + para registrar a primeira.</p>}

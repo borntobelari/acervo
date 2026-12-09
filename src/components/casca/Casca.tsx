@@ -25,7 +25,8 @@ export function Casca({ children }: { children: ReactNode }) {
   const contagens: Record<(typeof SALAS)[number]["href"], number> = {
     "/acervo": memorias.length,
     "/escritos": escritos.length,
-    "/desejos": desejos.length,
+    // Desejos vividos viram peça no Acervo: contam só os que ainda estão na lista.
+    "/desejos": desejos.filter((d) => d.status !== "vivido").length,
   };
   const ativa = (href: string) => pathname === href || pathname.startsWith(href + "/");
   // A leitura pertence à sala Escritos: fecha ao trocar de sala, como no protótipo.

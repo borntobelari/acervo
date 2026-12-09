@@ -25,6 +25,7 @@ export interface FormRegistro {
   nota: string;
   autoraNota: Voz;
   imagem: string;
+  tecnica: string;
   // texto
   tipo: TipoEscrito;
   autora: Autora;
@@ -86,7 +87,7 @@ function useAcervoEstado() {
         tipo: "registro",
         edicao: {
           tipoRegistro: "memoria", id, titulo: m.titulo, categoria: m.categoria, data: m.data,
-          nota: n?.texto ?? "", autoraNota: n?.autora ?? "eu", imagem: m.imagem ?? "",
+          nota: n?.texto ?? "", autoraNota: n?.autora ?? "eu", imagem: m.imagem ?? "", tecnica: m.tecnica ?? "",
         },
       });
     },
@@ -125,7 +126,7 @@ function useAcervoEstado() {
             ms.map((x) =>
               x.id === f.id
                 ? {
-                    ...x, titulo: f.titulo, categoria: f.categoria, data: f.data, imagem: f.imagem || x.imagem,
+                    ...x, titulo: f.titulo, categoria: f.categoria, data: f.data, imagem: f.imagem || x.imagem, tecnica: f.tecnica.trim() || null,
                     notas: f.nota ? [{ autora: f.autoraNota, texto: f.nota }, ...x.notas.slice(1)] : x.notas.slice(1),
                   }
                 : x,
@@ -148,7 +149,7 @@ function useAcervoEstado() {
           ...ms,
           {
             id: crypto.randomUUID(), tombo, titulo: f.titulo, data: f.data, categoria: f.categoria,
-            local: null, tecnica: f.imagem ? "Foto enviada" : null,
+            local: null, tecnica: f.tecnica.trim() || null,
             notas: f.nota ? [{ autora: f.autoraNota, texto: f.nota }] : [],
             criadoPor: "eu", desejoOrigemId: null, gradiente: GRADIENTES[(ms.length + 1) % 6], imagem: f.imagem || null,
           },
