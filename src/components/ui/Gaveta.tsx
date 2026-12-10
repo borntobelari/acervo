@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { useAcervo } from "@/lib/acervo-store";
+import { useEffect, useLayoutEffect, useRef, type FormEvent, type ReactNode } from "react";
 
 /**
  * Gaveta lateral (desktop, ≥1024px) ou folha que sobe de baixo (celular).
@@ -26,6 +27,12 @@ export function Gaveta({
   useEffect(() => {
     fecharRef.current = aoFechar;
   });
+
+  // A casca abre espaço (margin-right no desktop) enquanto houver gaveta montada e visível.
+  // Layout effect: a margem entra no mesmo quadro da gaveta. Quando a rota fica oculta
+  // (Activity), a limpeza roda e a margem sai junto.
+  const { registrarGaveta } = useAcervo();
+  useLayoutEffect(() => registrarGaveta(), [registrarGaveta]);
 
   // Foco entra na gaveta ao abrir e volta para quem a abriu ao fechar.
   useEffect(() => {

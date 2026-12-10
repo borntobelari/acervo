@@ -4,10 +4,11 @@ import { CabecalhoPagina } from "@/components/ornamentos/CabecalhoPagina";
 import { Carimbo } from "@/components/ui/Carimbo";
 import { Chips } from "@/components/ui/Chips";
 import { IconeLapis } from "@/components/ui/IconeLapis";
-import { useAcervo } from "@/lib/acervo-store";
+import { caminhoFicha, useAcervo, useMemorias } from "@/lib/acervo-store";
 import { rotuloCategoriaDesejo, rotuloDono } from "@/lib/categorias";
 import type { CategoriaDesejo, Desejo } from "@/lib/tipos";
-import { useState } from "react";
+import Link from "next/link";
+import { Suspense, useState } from "react";
 
 type FiltroPessoa = "todos" | "eu" | "ela" | "duas";
 type FiltroCategoria = "todas" | CategoriaDesejo;
@@ -24,8 +25,20 @@ const CATEGORIAS: readonly { valor: FiltroCategoria; rotulo: string }[] = [
   { valor: "experiencia", rotulo: "Experiências" },
 ];
 
+/** "ver peça": a memória gerada é derivada de memorias.desejo_origem_id (sem chave circular). */
+function VerPeca({ desejoId }: { desejoId: string }) {
+  const { aoAbrirFichaPorLink } = useAcervo();
+  const peca = useMemorias().find((m) => m.desejoOrigemId === desejoId);
+  if (!peca) return null;
+  return (
+    <Link href={caminhoFicha(peca.tombo)} scroll={false} onNavigate={aoAbrirFichaPorLink} className="mono ver-peca">
+      ver peça
+    </Link>
+  );
+}
+
 export function DesejosSala() {
-  const { desejos, memorias, vivemosIsso, abrirFicha, editarDesejo } = useAcervo();
+  const { desejos, vivemosIsso, editarDesejo } = useAcervo();
   const [pessoa, setPessoa] = useState<FiltroPessoa>("todos");
   const [categoria, setCategoria] = useState<FiltroCategoria>("todas");
 
@@ -36,8 +49,6 @@ export function DesejosSala() {
 
   const linha = (w: Desejo) => {
     const vivido = w.status === "vivido";
-    // A memória gerada é derivada de memorias.desejoOrigemId (sem chave circular).
-    const peca = vivido ? memorias.find((m) => m.desejoOrigemId === w.id) : undefined;
     return (
       <div className="wish" key={w.id}>
         <div>
@@ -62,11 +73,9 @@ export function DesejosSala() {
         {vivido ? (
           <div className="text-center">
             <Carimbo />
-            {peca && (
-              <button type="button" className="mono block mx-auto" onClick={() => abrirFicha(peca.id)}>
-                ver peça
-              </button>
-            )}
+            <Suspense fallback={null}>
+              <VerPeca desejoId={w.id} />
+            </Suspense>
           </div>
         ) : (
           <button type="button" className="pill flex-none" onClick={() => vivemosIsso(w.id)}>

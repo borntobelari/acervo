@@ -5,22 +5,63 @@ import { DivisorLuas } from "@/components/ornamentos/DivisorLuas";
 import { Carimbo } from "@/components/ui/Carimbo";
 import { Gaveta } from "@/components/ui/Gaveta";
 import { IconeLapis } from "@/components/ui/IconeLapis";
-import { ordenarPorData, useAcervo } from "@/lib/acervo-store";
+import { ordenarPorData, useAcervo, useMemorias } from "@/lib/acervo-store";
 import { assinaturaNota, procedencia, rotuloCategoria } from "@/lib/categorias";
 import { dataLonga } from "@/lib/datas";
+import { useParams } from "next/navigation";
+import { Suspense, useLayoutEffect } from "react";
 
-/** Ficha da peça: gaveta no desktop, folha no celular. */
-export function Ficha({ id, sorteada }: { id: string; sorteada: boolean }) {
-  const { memorias, fechar, abrirFicha, sortear, editarMemoria } = useAcervo();
-  const ordem = ordenarPorData(memorias);
-  const i = Math.max(0, ordem.findIndex((x) => x.id === id));
-  const m = ordem[i];
-  if (!m) return null;
-  const ir = (d: number) => abrirFicha(ordem[(i + d + ordem.length) % ordem.length].id);
+/**
+ * Ficha da peça aberta pela URL (/acervo/AC-2026.004): gaveta no desktop, folha no celular.
+ * Fica no layout do slot @gaveta, então trocar de ficha (‹ próxima ›) mantém a gaveta
+ * montada, sem repetir a animação de entrada. O tombo vem da URL no cliente: numa
+ * navegação dentro do app a ficha abre na hora, com os dados que já estão no navegador.
+ */
+export function FichaDaRota() {
+  return (
+    <Suspense fallback={null}>
+      <FichaPorTombo />
+    </Suspense>
+  );
+}
+
+function FichaPorTombo() {
+  const params = useParams<{ tombo?: string }>();
+  const tombo = params.tombo ? decodeURIComponent(params.tombo) : null;
+  return tombo ? <Ficha tombo={tombo} /> : null;
+}
+
+function Ficha({ tombo }: { tombo: string }) {
+  const { fecharFicha, abrirFicha, sortear, sorteada, editarMemoria, registrarFicha } = useAcervo();
+  const ordem = ordenarPorData(useMemorias());
+  const i = ordem.findIndex((x) => x.tombo === tombo);
+  const m = i >= 0 ? ordem[i] : null;
+
+  useLayoutEffect(() => registrarFicha(tombo), [registrarFicha, tombo]);
+
+  if (!m) {
+    return (
+      <Gaveta aoFechar={fecharFicha} rotulo="Peça não encontrada">
+        <div className="sheet-topo flex justify-between items-center">
+          <span className="mono text-soft">{tombo}</span>
+          <button type="button" className="mono px-2" onClick={fecharFicha}>
+            Fechar
+          </button>
+        </div>
+        <h2 className="disp mt-5" style={{ fontSize: 38 }}>
+          Peça não encontrada
+        </h2>
+        <p className="lede">Este número de tombo não está no acervo. Talvez a peça tenha sido apagada.</p>
+      </Gaveta>
+    );
+  }
+
+  const ir = (d: number) => abrirFicha(ordem[(i + d + ordem.length) % ordem.length].tombo);
+  const minha = m.criadoPor === "eu";
 
   const campos: [string, string][] = [
     ["Nº de tombo", m.tombo],
-    ["Data", dataLonga(m.data)],
+    ["Data", dataLonga(m.data, m.precisao)],
     ["Local", m.local || "não informado"],
     ["Categoria", rotuloCategoria(m.categoria)],
     ["Técnica", m.tecnica || "não informada"],
@@ -29,7 +70,7 @@ export function Ficha({ id, sorteada }: { id: string; sorteada: boolean }) {
   ];
 
   return (
-    <Gaveta aoFechar={fechar} rotulo={m.titulo}>
+    <Gaveta aoFechar={fecharFicha} rotulo={m.titulo}>
       <div className="sheet-topo flex justify-between items-center">
         <span className="mono text-soft">
           ficha {i + 1} de {ordem.length}
@@ -41,10 +82,16 @@ export function Ficha({ id, sorteada }: { id: string; sorteada: boolean }) {
           <button type="button" className="mono px-2" onClick={() => ir(1)}>
             próxima ›
           </button>
-          <button type="button" className="px-2" aria-label="Editar peça" title="Editar" onClick={() => editarMemoria(m.id)}>
+          <button
+            type="button"
+            className="px-2"
+            aria-label={minha ? "Editar peça" : "Escrever minha nota"}
+            title={minha ? "Editar" : "Minha nota"}
+            onClick={() => editarMemoria(m)}
+          >
             <IconeLapis />
           </button>
-          <button type="button" className="mono px-2" onClick={fechar}>
+          <button type="button" className="mono px-2" onClick={fecharFicha}>
             Fechar
           </button>
         </span>
@@ -76,7 +123,7 @@ export function Ficha({ id, sorteada }: { id: string; sorteada: boolean }) {
           </span>
         </p>
       ))}
-      {sorteada && (
+      {sorteada === m.tombo && (
         <button type="button" className="pill mt-4" onClick={sortear}>
           Sortear outra
         </button>

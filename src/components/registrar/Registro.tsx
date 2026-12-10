@@ -2,10 +2,11 @@
 
 import { Gaveta } from "@/components/ui/Gaveta";
 import { Segmentado } from "@/components/ui/Segmentado";
+import { salvarMemoria } from "@/lib/acoes/memorias";
 import { useAcervo, type FormRegistro, type TipoRegistro } from "@/lib/acervo-store";
 import { CATEGORIAS_MEMORIA, TIPOS_ESCRITO } from "@/lib/categorias";
 import { hojeISO } from "@/lib/datas";
-import { useState, type ReactNode } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 
 const TIPOS_REGISTRO = [
   { valor: "memoria", rotulo: "Memória" },
@@ -22,39 +23,62 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   );
 }
 
+type CampoComErro = "titulo" | "data" | "nota";
+
 /** Registrar (+) e edição: Memória | Texto | Desejo. */
 export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
-  const { fechar, salvar } = useAcervo();
+  const { fechar, salvar, concluirMemoria } = useAcervo();
   const [f, setF] = useState<FormRegistro>(() => ({
-    tipoRegistro: "memoria", titulo: "", categoria: "show", data: hojeISO(), nota: "", autoraNota: "eu", imagem: "", tecnica: "",
+    tipoRegistro: "memoria", titulo: "", categoria: "show", data: hojeISO(), local: "", nota: "", soNota: false,
     tipo: "poema", autora: "eu", corpo: "", dono: "duas", categoriaDesejo: "experiencia",
     ...edicao,
   }));
-  const [nomeArquivo, setNomeArquivo] = useState<string | null>(null);
+  const [erro, setErro] = useState<{ texto: string; campo: CampoComErro | null } | null>(null);
+  const [guardando, iniciar] = useTransition();
+  const idAlerta = useId();
   const editando = Boolean(edicao);
-  const ok = f.titulo.trim() !== "" && (f.tipoRegistro !== "texto" || f.corpo.trim() !== "");
+  const soNota = f.tipoRegistro === "memoria" && f.soNota;
+  const ok = soNota || (f.titulo.trim() !== "" && (f.tipoRegistro !== "texto" || f.corpo.trim() !== ""));
   const set = <K extends keyof FormRegistro>(k: K, v: FormRegistro[K]) => setF((x) => ({ ...x, [k]: v }));
+  const invalido = (c: CampoComErro) => (erro?.campo === c ? { "aria-invalid": true, "aria-describedby": idAlerta } : {});
 
-  const rotuloEnviar = editando
-    ? "Salvar alterações"
-    : f.tipoRegistro === "memoria"
-      ? "Guardar no acervo"
-      : f.tipoRegistro === "texto"
-        ? "Guardar texto"
-        : "Guardar desejo";
+  const titulo = soNota ? "Minha nota" : editando ? "Editar" : "Registrar";
+  const rotuloEnviar = guardando
+    ? "Guardando…"
+    : soNota
+      ? "Guardar nota"
+      : editando
+        ? "Salvar alterações"
+        : f.tipoRegistro === "memoria"
+          ? "Guardar no acervo"
+          : f.tipoRegistro === "texto"
+            ? "Guardar texto"
+            : "Guardar desejo";
+
+  const enviarMemoria = () =>
+    iniciar(async () => {
+      setErro(null);
+      const r = await salvarMemoria({
+        id: f.id, soNota: f.soNota, titulo: f.titulo, data: f.data, categoria: f.categoria, local: f.local, nota: f.nota,
+      });
+      if (r.ok) concluirMemoria(r);
+      else setErro({ texto: r.erro, campo: r.campo });
+    });
 
   return (
     <Gaveta
       aoFechar={fechar}
-      rotulo={editando ? "Editar" : "Registrar"}
+      rotulo={titulo}
       aoEnviar={(e) => {
         e.preventDefault();
-        if (ok) salvar(f);
+        if (!ok || guardando) return;
+        if (f.tipoRegistro === "memoria") enviarMemoria();
+        else salvar(f);
       }}
     >
       <div className="sheet-topo flex justify-between items-center">
         <h2 className="disp" style={{ fontSize: 34 }}>
-          {editando ? "Editar" : "Registrar"}
+          {titulo}
         </h2>
         <button type="button" className="mono px-2" onClick={fechar}>
           Fechar
@@ -62,48 +86,49 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
       </div>
       {!editando && <Segmentado rotulo="Tipo de registro" opcoes={TIPOS_REGISTRO} valor={f.tipoRegistro} aoMudar={(v) => set("tipoRegistro", v)} />}
 
-      <Campo rotulo="Título">
-        <input className="in" value={f.titulo} onChange={(e) => set("titulo", e.target.value)} />
-      </Campo>
+      {soNota ? (
+        // Peça registrada pela outra: cada uma escreve só a própria nota (uma por peça).
+        <p className="lede mt-3">
+          Nota sobre “{f.titulo}”. A peça é dela; a nota é sua.
+        </p>
+      ) : (
+        <Campo rotulo="Título">
+          <input className="in" value={f.titulo} onChange={(e) => set("titulo", e.target.value)} {...invalido("titulo")} />
+        </Campo>
+      )}
 
       {f.tipoRegistro === "memoria" && (
         <div>
-          <Campo rotulo="Foto">
-            <span className="arquivo">
-              <input
-                className="sr-only"
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const arquivo = e.target.files?.[0];
-                  if (!arquivo) return;
-                  set("imagem", URL.createObjectURL(arquivo));
-                  setNomeArquivo(arquivo.name);
-                }}
-              />
-              <span className="pill" aria-hidden="true">
-                {f.imagem ? "Trocar foto" : "Escolher foto"}
-              </span>
-              <span className="mono text-soft arquivo-nome">{nomeArquivo ?? (f.imagem ? "foto atual" : "nenhuma foto escolhida")}</span>
-            </span>
-          </Campo>
-          <Campo rotulo="Categoria">
-            <select className="in" value={f.categoria} onChange={(e) => set("categoria", e.target.value as FormRegistro["categoria"])}>
-              {CATEGORIAS_MEMORIA.map((c) => (
-                <option key={c.valor} value={c.valor}>
-                  {c.rotulo}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo rotulo="Data">
-            <input className="in" type="date" value={f.data} onChange={(e) => set("data", e.target.value)} />
-          </Campo>
-          <Campo rotulo="Técnica">
-            <input className="in" value={f.tecnica} placeholder="ex.: celular, luz de palco" onChange={(e) => set("tecnica", e.target.value)} />
-          </Campo>
-          <Campo rotulo="Nota">
-            <textarea className="in" value={f.nota} onChange={(e) => set("nota", e.target.value)} />
+          {!soNota && (
+            <>
+              <Campo rotulo="Foto">
+                {/* O envio de fotos (compressão, HEIC, EXIF) chega na Fase 4. */}
+                <span className="arquivo" aria-disabled="true">
+                  <span className="pill" aria-hidden="true" style={{ opacity: 0.45 }}>
+                    Escolher foto
+                  </span>
+                  <span className="mono text-soft arquivo-nome">o envio de fotos chega em breve</span>
+                </span>
+              </Campo>
+              <Campo rotulo="Categoria">
+                <select className="in" value={f.categoria} onChange={(e) => set("categoria", e.target.value as FormRegistro["categoria"])}>
+                  {CATEGORIAS_MEMORIA.map((c) => (
+                    <option key={c.valor} value={c.valor}>
+                      {c.rotulo}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo rotulo="Data">
+                <input className="in" type="date" value={f.data} onChange={(e) => set("data", e.target.value)} {...invalido("data")} />
+              </Campo>
+              <Campo rotulo="Local">
+                <input className="in" value={f.local} placeholder="ex.: Allianz Parque, São Paulo" onChange={(e) => set("local", e.target.value)} />
+              </Campo>
+            </>
+          )}
+          <Campo rotulo={soNota ? "Minha nota" : "Nota"}>
+            <textarea className="in" value={f.nota} onChange={(e) => set("nota", e.target.value)} {...invalido("nota")} />
           </Campo>
         </div>
       )}
@@ -149,7 +174,11 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
         </div>
       )}
 
-      <button type="submit" className="pill mt-6" style={{ opacity: ok ? 1 : 0.45 }} aria-disabled={!ok}>
+      <p id={idAlerta} className="alerta" role="alert" hidden={!erro}>
+        {erro?.texto}
+      </p>
+
+      <button type="submit" className="pill mt-6" style={{ opacity: ok && !guardando ? 1 : 0.45 }} aria-disabled={!ok || guardando}>
         {rotuloEnviar}
       </button>
     </Gaveta>

@@ -39,6 +39,12 @@ export const pronomeAutora = (a: Autora) => (a === "eu" ? "mim" : "ela");
 /** "meu" / "dela" / "das duas" */
 export const rotuloDono = (d: Autora | null) => (d === "eu" ? "meu" : d === "ela" ? "dela" : "das duas");
 
+/** "1 peça catalogada" / "7 peças catalogadas" */
+export const pecasCatalogadas = (n: number) => (n === 1 ? "1 peça catalogada" : `${n} peças catalogadas`);
+
+/** Técnica da foto (enum tecnica_foto do banco). */
+export const TECNICAS_FOTO = { celular: "Celular", analogica: "Analógica", print: "Print", outra: "Outra" } as const;
+
 /** Pares de gradiente dos placeholders (seção 1.2). */
 export const GRADIENTES: readonly Gradiente[] = [
   ["ice", "lav"], ["rose", "ice"], ["lav", "rose"], ["ice", "rose"], ["lav", "ice"], ["rose", "lav"],

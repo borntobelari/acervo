@@ -154,6 +154,12 @@
     text-align: left; padding: 12px 0; border-bottom: 1px solid var(--line); transition-timing-function: var(--ease);
   }
   .xt { display: none; }
+  /* Índice agrupado por ano e mês: cabeçalho discreto em itálico, filete de tinta embaixo. */
+  .idx-mes {
+    font: italic 20px/1.1 var(--disp); margin: 30px 0 0; padding-bottom: 8px;
+    border-bottom: 1px solid var(--ink); overflow-wrap: anywhere;
+  }
+  .idx-grupo:first-of-type .idx-mes { margin-top: 14px; }
   .col { columns: 2; column-gap: 16px; }
   .col > * { break-inside: avoid; margin-bottom: 18px; display: block; text-align: left; width: 100%; }
 
@@ -168,6 +174,8 @@
   /* ---------- Desejos ---------- */
   .wish { padding: 16px 0; border-bottom: 1px solid var(--line); display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; }
   .tag { font: 12px var(--mono); color: var(--soft); }
+  /* "ver peça" virou link (URL da ficha): mesmo alvo de 44px do botão que substituiu. */
+  .ver-peca { display: inline-flex; align-items: center; min-height: 44px; }
 
   /* ---------- barra inferior ---------- */
   .nav {

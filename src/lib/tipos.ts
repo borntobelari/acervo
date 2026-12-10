@@ -1,7 +1,7 @@
 /*
   Tipos do domínio, alinhados ao modelo de dados (docs/ACERVO.md, seção 3).
-  Na Fase 1 as autoras são relativas a quem está logada ("eu" / "ela");
-  na Fase 2 viram ids de `perfis`.
+  As autoras são relativas a quem está logada ("eu" / "ela"): o servidor
+  converte os ids de `perfis` antes de entregar os dados ao cliente.
 */
 
 export type Autora = "eu" | "ela";
@@ -12,6 +12,8 @@ export type Pastel = "ice" | "lav" | "rose";
 export type Gradiente = readonly [Pastel, Pastel];
 
 export type CategoriaMemoria = "show" | "museu" | "restaurante" | "viagem" | "selfie" | "outros";
+/** Datas podem ser aproximadas: só o mês ou só o ano. */
+export type PrecisaoData = "dia" | "mes" | "ano";
 
 export interface Nota {
   autora: Voz;
@@ -24,16 +26,20 @@ export interface Memoria {
   titulo: string;
   /** ISO yyyy-mm-dd */
   data: string;
+  precisao: PrecisaoData;
   categoria: CategoriaMemoria;
   local: string | null;
+  /** Técnica da foto de capa ("Celular, luz de palco"), se houver foto. */
   tecnica: string | null;
   notas: Nota[];
   criadoPor: Voz;
   desejoOrigemId: string | null;
-  /** Placeholder em gradiente pastel enquanto não há foto. */
+  /** Placeholder em gradiente pastel enquanto não há foto (ou enquanto ela carrega). */
   gradiente: Gradiente;
-  /** Fase 1: URL local da foto escolhida. Fase 4: fotos no Storage. */
+  /** URL assinada (curta duração) da foto de capa. */
   imagem: string | null;
+  /** URL assinada da miniatura da capa (índice). */
+  miniatura: string | null;
 }
 
 export type TipoEscrito = "poema" | "carta" | "letra" | "bilhete" | "texto";

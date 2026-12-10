@@ -1,54 +1,9 @@
 /*
-  Dados fictícios da Fase 1 (os mesmos do protótipo). Substituídos pelo Supabase na Fase 2.
+  Dados fictícios de Escritos e Desejos (os mesmos do protótipo), até as Fases 5 e 6.
+  As peças do Acervo já vêm do Supabase (src/lib/dados/memorias.ts).
 */
-import { GRADIENTES } from "./categorias";
 import { formatarTombo } from "./tombo";
-import type { CategoriaMemoria, Desejo, Escrito, Memoria, Nota } from "./tipos";
-
-const m = (
-  i: number,
-  titulo: string,
-  data: string,
-  categoria: CategoriaMemoria,
-  local: string,
-  tecnica: string,
-  notas: Nota[],
-): Memoria => ({
-  id: `m${i + 1}`,
-  tombo: formatarTombo("AC", 2026, i + 1),
-  titulo,
-  data,
-  categoria,
-  local,
-  tecnica,
-  notas,
-  criadoPor: notas[0]?.autora ?? "nos",
-  desejoOrigemId: null,
-  gradiente: GRADIENTES[i % 6],
-  imagem: null,
-});
-
-export const MEMORIAS_EXEMPLO: Memoria[] = [
-  m(0, "Hayley Williams, noite 1", "2026-03-14", "show", "São Paulo", "Celular, luz de palco, tremida (com carinho)", [
-    { autora: "eu", texto: "Gritamos tanto que a voz foi embora antes do bis." },
-    { autora: "ela", texto: "Guardei o ingresso na carteira." },
-  ]),
-  m(1, "Aespa", "2026-08-23", "show", "São Paulo", "Celular, contraluz", [
-    { autora: "ela", texto: "As luzes pareciam um céu inteiro só nosso." },
-  ]),
-  m(2, "Exposição, sábado de chuva", "2026-06-06", "museu", "Centro", "Celular", [
-    { autora: "ela", texto: "Li cada etiqueta de parede. Você esperou sem reclamar." },
-  ]),
-  m(3, "Jantar de aniversário", "2026-09-12", "restaurante", "Pinheiros", "Analógica", [
-    { autora: "eu", texto: "Dividimos a sobremesa e o silêncio bom." },
-  ]),
-  m(4, "Selfie no espelho do museu", "2026-06-06", "selfie", "Centro", "Celular", [
-    { autora: "eu", texto: "A foto saiu torta e é a minha favorita." },
-  ]),
-  m(5, "Fim de semana no litoral", "2026-10-17", "viagem", "Litoral norte", "Analógica", [
-    { autora: "eu", texto: "Chuva o dia todo, nenhuma pressa." },
-  ]),
-];
+import type { Desejo, Escrito } from "./tipos";
 
 export const ESCRITOS_EXEMPLO: Escrito[] = [
   {

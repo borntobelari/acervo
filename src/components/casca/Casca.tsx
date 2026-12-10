@@ -1,55 +1,98 @@
 "use client";
 
-import { Ficha } from "@/components/acervo/Ficha";
 import { Leitura } from "@/components/escritos/Leitura";
 import { DivisorLuas } from "@/components/ornamentos/DivisorLuas";
 import { Registro } from "@/components/registrar/Registro";
-import { useAcervo } from "@/lib/acervo-store";
+import { useAcervo, useMemorias } from "@/lib/acervo-store";
+import { pecasCatalogadas } from "@/lib/categorias";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { Conta } from "./Conta";
 
 const SALAS = [
-  { href: "/acervo", rotulo: "Acervo" },
-  { href: "/escritos", rotulo: "Escritos" },
-  { href: "/desejos", rotulo: "Desejos" },
+  { segmento: "acervo", rotulo: "Acervo" },
+  { segmento: "escritos", rotulo: "Escritos" },
+  { segmento: "desejos", rotulo: "Desejos" },
 ] as const;
+
+type Segmento = (typeof SALAS)[number]["segmento"];
+
+function ContagemAcervo({ formato }: { formato: "frase" | "numero" }) {
+  const n = useMemorias().length;
+  return formato === "frase" ? pecasCatalogadas(n) : String(n).padStart(2, "0");
+}
+
+/**
+ * Link de sala com o estado ativo. A sala ativa vem do segmento da página, não da URL:
+ * com a ficha aberta por cima de Escritos (Lembrança aleatória), a URL é /acervo/…
+ * mas a sala continua Escritos. O segmento só existe em tempo de execução (a rota
+ * interceptada não sabe de onde se veio), então o shell sai com o link neutro.
+ */
+function LinkSala({ segmento, classe, aoNavegar, children }: { segmento: Segmento; classe: string; aoNavegar: () => void; children: ReactNode }) {
+  const link = (ativa: boolean) => (
+    <Link
+      href={`/${segmento}`}
+      className={[classe, ativa && "on"].filter(Boolean).join(" ") || undefined}
+      aria-current={ativa ? "page" : undefined}
+      onNavigate={aoNavegar}
+    >
+      {children}
+    </Link>
+  );
+  return (
+    <Suspense fallback={link(false)}>
+      <SalaAtiva segmento={segmento} link={link} />
+    </Suspense>
+  );
+}
+
+function SalaAtiva({ segmento, link }: { segmento: Segmento; link: (ativa: boolean) => ReactNode }) {
+  return link(useSelectedLayoutSegment() === segmento);
+}
 
 /**
  * Casca do app: barra lateral de 288px no desktop (≥1024px), barra superior discreta,
- * barra inferior de vidro no celular/tablet e a gaveta/folha da ficha, leitura e registro.
+ * barra inferior de vidro no celular/tablet, as gavetas da casca (leitura, registro)
+ * e o slot `gaveta` (rotas com URL própria, como a ficha /acervo/AC-2026.004).
  */
-export function Casca({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const { memorias, escritos, desejos, painel, aviso, abrirRegistro, sortear, fechar } = useAcervo();
-  const contagens: Record<(typeof SALAS)[number]["href"], number> = {
-    "/acervo": memorias.length,
-    "/escritos": escritos.length,
+export function Casca({ children, gaveta }: { children: ReactNode; gaveta: ReactNode }) {
+  const { escritos, desejos, painel, aviso, gavetas, abrirRegistro, sortear, fechar } = useAcervo();
+  const contagens: Record<Exclude<Segmento, "acervo">, number> = {
+    escritos: escritos.length,
     // Desejos vividos viram peça no Acervo: contam só os que ainda estão na lista.
-    "/desejos": desejos.filter((d) => d.status !== "vivido").length,
+    desejos: desejos.filter((d) => d.status !== "vivido").length,
   };
-  const ativa = (href: string) => pathname === href || pathname.startsWith(href + "/");
   // A leitura pertence à sala Escritos: fecha ao trocar de sala, como no protótipo.
   const aoNavegar = () => {
     if (painel?.tipo === "leitura") fechar();
   };
 
   return (
-    <div className={painel ? "app dr" : "app"}>
+    <div className={gavetas > 0 ? "app dr" : "app"}>
       <aside className="side" aria-label="Salas do acervo">
         <span className="brand">Acervo</span>
         <p className="mono text-soft" style={{ margin: "8px 0 30px" }}>
-          {memorias.length} peças catalogadas
+          <Suspense fallback={" "}>
+            <ContagemAcervo formato="frase" />
+          </Suspense>
         </p>
         <p className="grp">salas</p>
         <nav aria-label="Salas">
           {SALAS.map((s) => (
-            <Link key={s.href} href={s.href} className={ativa(s.href) ? "sn on" : "sn"} aria-current={ativa(s.href) ? "page" : undefined} onNavigate={aoNavegar}>
+            <LinkSala key={s.segmento} segmento={s.segmento} classe="sn" aoNavegar={aoNavegar}>
               <span className="t">{s.rotulo}</span>
               <span className="ld" aria-hidden="true" />
-              <span className="mono">{String(contagens[s.href]).padStart(2, "0")}</span>
-            </Link>
+              <span className="mono">
+                {s.segmento === "acervo" ? (
+                  <Suspense fallback="--">
+                    <ContagemAcervo formato="numero" />
+                  </Suspense>
+                ) : (
+                  String(contagens[s.segmento]).padStart(2, "0")
+                )}
+              </span>
+            </LinkSala>
           ))}
         </nav>
         <div style={{ marginTop: 28 }}>
@@ -70,7 +113,7 @@ export function Casca({ children }: { children: ReactNode }) {
 
       <div className="mn">
         <header className="top">
-          <span className="mono text-soft">dados de exemplo</span>
+          <span className="mono text-soft">escritos e desejos de exemplo</span>
           <Suspense fallback={null}>
             <Conta />
           </Suspense>
@@ -80,19 +123,19 @@ export function Casca({ children }: { children: ReactNode }) {
 
       <nav className="nav" aria-label="Navegação principal">
         {SALAS.slice(0, 2).map((s) => (
-          <Link key={s.href} href={s.href} className={ativa(s.href) ? "on" : ""} aria-current={ativa(s.href) ? "page" : undefined} onNavigate={aoNavegar}>
+          <LinkSala key={s.segmento} segmento={s.segmento} classe="" aoNavegar={aoNavegar}>
             {s.rotulo}
-          </Link>
+          </LinkSala>
         ))}
         <button type="button" className="plus" aria-label="Registrar novo item" onClick={abrirRegistro}>
           +
         </button>
-        <Link href="/desejos" className={ativa("/desejos") ? "on" : ""} aria-current={ativa("/desejos") ? "page" : undefined} onNavigate={aoNavegar}>
+        <LinkSala segmento="desejos" classe="" aoNavegar={aoNavegar}>
           Desejos
-        </Link>
+        </LinkSala>
       </nav>
 
-      {painel?.tipo === "ficha" && <Ficha id={painel.id} sorteada={painel.sorteada} />}
+      {gaveta}
       {painel?.tipo === "leitura" && <Leitura id={painel.id} />}
       {painel?.tipo === "registro" && <Registro key={JSON.stringify(painel.edicao)} edicao={painel.edicao} />}
 
