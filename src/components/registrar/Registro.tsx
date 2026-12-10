@@ -23,13 +23,14 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   );
 }
 
-type CampoComErro = "titulo" | "data" | "nota";
+type CampoComErro = "titulo" | "data" | "nota" | "musicaTitulo" | "musicaArtista" | "musicaUrl";
 
 /** Registrar (+) e edição: Memória | Texto | Desejo. */
 export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
   const { fechar, salvar, concluirMemoria } = useAcervo();
   const [f, setF] = useState<FormRegistro>(() => ({
     tipoRegistro: "memoria", titulo: "", categoria: "show", data: hojeISO(), local: "", nota: "", soNota: false,
+    musicaTitulo: "", musicaArtista: "", musicaUrl: "",
     tipo: "poema", autora: "eu", corpo: "", dono: "duas", categoriaDesejo: "experiencia",
     ...edicao,
   }));
@@ -60,6 +61,7 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
       setErro(null);
       const r = await salvarMemoria({
         id: f.id, soNota: f.soNota, titulo: f.titulo, data: f.data, categoria: f.categoria, local: f.local, nota: f.nota,
+        musicaTitulo: f.musicaTitulo, musicaArtista: f.musicaArtista, musicaUrl: f.musicaUrl,
       });
       if (r.ok) concluirMemoria(r);
       else setErro({ texto: r.erro, campo: r.campo });
@@ -126,6 +128,30 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
                 <input className="in" value={f.local} placeholder="ex.: Allianz Parque, São Paulo" onChange={(e) => set("local", e.target.value)} />
               </Campo>
             </>
+          )}
+          {!soNota && (
+            // Música tema (opcional): mesmo traço dos outros campos, agrupada sob um rótulo em itálico.
+            <fieldset className="musica-campos">
+              <legend className="grp">música tema, se houver</legend>
+              <Campo rotulo="Música">
+                <input className="in" value={f.musicaTitulo} placeholder="ex.: Misery Business" onChange={(e) => set("musicaTitulo", e.target.value)} {...invalido("musicaTitulo")} />
+              </Campo>
+              <Campo rotulo="Artista">
+                <input className="in" value={f.musicaArtista} placeholder="ex.: Paramore" onChange={(e) => set("musicaArtista", e.target.value)} {...invalido("musicaArtista")} />
+              </Campo>
+              <Campo rotulo="Link para ouvir">
+                <input
+                  className="in"
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  value={f.musicaUrl}
+                  placeholder="https://"
+                  onChange={(e) => set("musicaUrl", e.target.value)}
+                  {...invalido("musicaUrl")}
+                />
+              </Campo>
+            </fieldset>
           )}
           <Campo rotulo={soNota ? "Minha nota" : "Nota"}>
             <textarea className="in" value={f.nota} onChange={(e) => set("nota", e.target.value)} {...invalido("nota")} />

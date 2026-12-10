@@ -16,11 +16,17 @@ export interface EntradaMemoria {
   categoria: string;
   local: string;
   nota: string;
+  musicaTitulo: string;
+  musicaArtista: string;
+  musicaUrl: string;
 }
+
+type CampoComErro = "titulo" | "data" | "nota" | "musicaTitulo" | "musicaArtista" | "musicaUrl";
+const CAMPOS_COM_ERRO: readonly PropertyKey[] = ["titulo", "data", "nota", "musicaTitulo", "musicaArtista", "musicaUrl"];
 
 export type ResultadoMemoria =
   | { ok: true; tombo: string; nova: boolean; aviso: string }
-  | { ok: false; erro: string; campo: "titulo" | "data" | "nota" | null };
+  | { ok: false; erro: string; campo: CampoComErro | null };
 
 const texto = (max: number, rotulo: string) =>
   z.string().trim().max(max, { error: `${rotulo} passou de ${max} caracteres. Que tal encurtar?` });
@@ -37,6 +43,20 @@ const esquemaPeca = z.object({
   categoria: z.enum(["show", "museu", "restaurante", "viagem", "selfie", "outros"], { error: "Escolha uma categoria." }),
   local: texto(200, "O local"),
   nota: texto(4000, "A nota"),
+  // Música tema (opcional): título obrigatório só se artista ou link vierem preenchidos.
+  musicaTitulo: texto(200, "O nome da música"),
+  musicaArtista: texto(200, "O nome da artista"),
+  musicaUrl: z.union([
+    z.literal(""),
+    z
+      .string()
+      .trim()
+      .max(2000, { error: "O link passou de 2000 caracteres." })
+      .pipe(z.url({ protocol: /^https?$/, error: "Confira o link da música: ele precisa começar com https://." })),
+  ]),
+}).refine((d) => d.musicaTitulo || (!d.musicaArtista && !d.musicaUrl), {
+  error: "Dê o nome da música (artista e link são opcionais).",
+  path: ["musicaTitulo"],
 });
 
 function falha(erro: z.ZodError): ResultadoMemoria {
@@ -45,7 +65,7 @@ function falha(erro: z.ZodError): ResultadoMemoria {
   return {
     ok: false,
     erro: problema?.message ?? "Confira os campos.",
-    campo: campo === "titulo" || campo === "data" || campo === "nota" ? campo : null,
+    campo: campo !== undefined && CAMPOS_COM_ERRO.includes(campo) ? (campo as CampoComErro) : null,
   };
 }
 
@@ -108,8 +128,14 @@ export async function salvarMemoria(entrada: EntradaMemoria): Promise<ResultadoM
 
   const dados = esquemaPeca.safeParse(entrada);
   if (!dados.success) return falha(dados.error);
-  const { id, titulo, data, categoria, local, nota } = dados.data;
-  const campos = { titulo, data, categoria, local: local || null };
+  const { id, titulo, data, categoria, local, nota, musicaTitulo, musicaArtista, musicaUrl } = dados.data;
+  const campos = {
+    titulo, data, categoria, local: local || null,
+    // Sem título, a música inteira sai (não fica artista ou link solto).
+    musica_titulo: musicaTitulo || null,
+    musica_artista: (musicaTitulo && musicaArtista) || null,
+    musica_url: (musicaTitulo && musicaUrl) || null,
+  };
 
   if (id) {
     const { data: atualizada, error } = await supabase.from("memorias").update(campos).eq("id", id).select("tombo").maybeSingle();

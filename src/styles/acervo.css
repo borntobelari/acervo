@@ -232,6 +232,15 @@
   dl > div { display: grid; grid-template-columns: 110px 1fr; padding: 8px 0; border-top: 1px solid var(--line); }
   dt { font: 12px var(--mono); color: var(--soft); }
   .note { font-style: italic; border-left: 1px solid var(--ink); padding-left: 14px; margin: 12px 0; }
+  /* música tema: link discreto como o "sair"; alvo de 44px sem engordar a linha da ficha */
+  .musica-ouvir {
+    display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px;
+    color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+  }
+  /* campos de música no formulário: grupo opcional sob um rótulo em itálico */
+  .musica-campos { border: 0; margin: 26px 0 0; padding: 0; min-width: 0; }
+  .musica-campos legend { padding: 0; margin: 0; }
+  .musica-campos legend + label .lbl { margin-top: 4px; }
 
   /* carimbo "vivemos isso" */
   .stamp {
@@ -396,7 +405,7 @@
     .irow:hover .t, .erow:hover .t { font-style: italic; }
     .nav .plus:hover { transform: rotate(90deg); }
     .sn:hover { padding-left: 6px; color: var(--ink); }
-    .conta-sair:hover { text-decoration-color: var(--ink); }
+    .conta-sair:hover, .musica-ouvir:hover { text-decoration-color: var(--ink); }
     select.in option:not(:checked):hover { background: color-mix(in srgb, var(--ice) 45%, transparent); }
   }
 }

@@ -31,6 +31,10 @@ export interface FormRegistro {
   nota: string;
   /** Peça registrada pela outra: só a própria nota pode mudar. */
   soNota: boolean;
+  /** Música tema (opcional). */
+  musicaTitulo: string;
+  musicaArtista: string;
+  musicaUrl: string;
   // texto
   tipo: TipoEscrito;
   autora: Autora;
@@ -152,6 +156,7 @@ function useAcervoEstado(memorias: Promise<Memoria[]>) {
         edicao: {
           tipoRegistro: "memoria", id: m.id, soNota: m.criadoPor !== "eu", titulo: m.titulo, categoria: m.categoria,
           data: m.data, local: m.local ?? "", nota: m.notas.find((n) => n.autora === "eu")?.texto ?? "",
+          musicaTitulo: m.musica?.titulo ?? "", musicaArtista: m.musica?.artista ?? "", musicaUrl: m.musica?.url ?? "",
         },
       });
     },

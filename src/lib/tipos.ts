@@ -20,6 +20,14 @@ export interface Nota {
   texto: string;
 }
 
+/** Música tema opcional de uma peça. */
+export interface Musica {
+  titulo: string;
+  artista: string | null;
+  /** Link para ouvir (só http/https). */
+  url: string | null;
+}
+
 export interface Memoria {
   id: string;
   tombo: string;
@@ -32,6 +40,8 @@ export interface Memoria {
   /** Técnica da foto de capa ("Celular, luz de palco"), se houver foto. */
   tecnica: string | null;
   notas: Nota[];
+  /** Música tema (null quando não há título). */
+  musica: Musica | null;
   criadoPor: Voz;
   desejoOrigemId: string | null;
   /** Placeholder em gradiente pastel enquanto não há foto (ou enquanto ela carrega). */

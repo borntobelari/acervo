@@ -112,6 +112,29 @@ function Ficha({ tombo }: { tombo: string }) {
             <dd>{v}</dd>
           </div>
         ))}
+        {m.musica && (
+          <div>
+            <dt>Música tema</dt>
+            <dd>
+              {m.musica.titulo}
+              {m.musica.artista && <span className="text-soft">, {m.musica.artista}</span>}
+              {m.musica.url && (
+                <>
+                  <br />
+                  <a
+                    className="mono musica-ouvir"
+                    href={m.musica.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Ouvir ${m.musica.titulo} (abre em outra aba)`}
+                  >
+                    ouvir ↗
+                  </a>
+                </>
+              )}
+            </dd>
+          </div>
+        )}
       </dl>
       <DivisorLuas />
       {m.notas.map((n, j) => (

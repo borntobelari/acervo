@@ -14,6 +14,7 @@ const VALIDADE_FOTO_S = 60 * 60;
 
 const COLUNAS = `
   id, tombo, titulo, data, data_precisao, categoria, local, desejo_origem_id, criado_por,
+  musica_titulo, musica_artista, musica_url,
   memoria_notas ( autora_id, texto, criado_em ),
   memoria_fotos ( caminho, caminho_miniatura, capa, ordem, tecnica, tecnica_obs )
 `;
@@ -69,6 +70,14 @@ export async function listarMemorias(): Promise<Memoria[]> {
       notas: [...m.memoria_notas]
         .sort((a, b) => a.criado_em.localeCompare(b.criado_em))
         .map((nota) => ({ autora: voz(nota.autora_id), texto: nota.texto })),
+      musica: m.musica_titulo
+        ? {
+            titulo: m.musica_titulo,
+            artista: m.musica_artista,
+            // Só links web: nada de javascript: ou outros esquemas vindos do banco.
+            url: m.musica_url && /^https?:\/\//i.test(m.musica_url) ? m.musica_url : null,
+          }
+        : null,
       criadoPor: voz(m.criado_por),
       desejoOrigemId: m.desejo_origem_id,
       gradiente: GRADIENTES[(n - 1) % GRADIENTES.length],
