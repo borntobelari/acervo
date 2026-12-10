@@ -228,6 +228,11 @@ export type Database = {
         };
         Returns: MemoriaRow;
       };
+      salvar_fotos_memoria: {
+        Args: { p_memoria_id: string; p_fotos: Json };
+        /** Caminhos no Storage das fotos que saíram (principal e _thumb). */
+        Returns: string[];
+      };
     };
     Enums: Enums;
     CompositeTypes: { [_ in never]: never };

@@ -1,4 +1,4 @@
-import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Gradiente, TipoEscrito, Voz } from "./tipos";
+import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Gradiente, TecnicaFoto, TipoEscrito, Voz } from "./tipos";
 
 export const CATEGORIAS_MEMORIA: readonly { valor: CategoriaMemoria; rotulo: string }[] = [
   { valor: "show", rotulo: "Show" },
@@ -43,7 +43,19 @@ export const rotuloDono = (d: Autora | null) => (d === "eu" ? "meu" : d === "ela
 export const pecasCatalogadas = (n: number) => (n === 1 ? "1 peça catalogada" : `${n} peças catalogadas`);
 
 /** Técnica da foto (enum tecnica_foto do banco). */
-export const TECNICAS_FOTO = { celular: "Celular", analogica: "Analógica", print: "Print", outra: "Outra" } as const;
+export const TECNICAS_FOTO = { celular: "Celular", analogica: "Analógica", print: "Print", outra: "Outra" } as const satisfies Record<
+  TecnicaFoto,
+  string
+>;
+
+export const OPCOES_TECNICA: readonly { valor: TecnicaFoto; rotulo: string }[] = (Object.keys(TECNICAS_FOTO) as TecnicaFoto[]).map((valor) => ({
+  valor,
+  rotulo: TECNICAS_FOTO[valor],
+}));
+
+/** "Celular, luz de palco, tremida (com carinho)" */
+export const descreverTecnica = (f: { tecnica: TecnicaFoto; tecnicaObs: string | null }) =>
+  [TECNICAS_FOTO[f.tecnica], f.tecnicaObs].filter(Boolean).join(", ");
 
 /** Pares de gradiente dos placeholders (seção 1.2). */
 export const GRADIENTES: readonly Gradiente[] = [

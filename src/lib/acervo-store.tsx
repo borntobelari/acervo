@@ -14,7 +14,7 @@ import { createContext, use, useCallback, useEffect, useRef, useState, type Reac
 import { DESEJOS_EXEMPLO, ESCRITOS_EXEMPLO } from "./dados-exemplo";
 import { hojeISO } from "./datas";
 import { proximoTombo } from "./tombo";
-import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Escrito, Memoria, TipoEscrito } from "./tipos";
+import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Escrito, FotoMemoria, Memoria, TipoEscrito } from "./tipos";
 
 export type TipoRegistro = "memoria" | "texto" | "desejo";
 
@@ -22,8 +22,12 @@ export interface FormRegistro {
   tipoRegistro: TipoRegistro;
   /** Presente na edição. */
   id?: string;
+  /** Nº de tombo (edição de peça: aparece na confirmação de apagar). */
+  tombo?: string;
   titulo: string;
   // memória
+  /** Fotos que a peça já tem (edição). As novas vivem no estado do formulário até o envio. */
+  fotos: FotoMemoria[];
   categoria: CategoriaMemoria;
   data: string;
   local: string;
@@ -154,7 +158,7 @@ function useAcervoEstado(memorias: Promise<Memoria[]>) {
       abrirPainel({
         tipo: "registro",
         edicao: {
-          tipoRegistro: "memoria", id: m.id, soNota: m.criadoPor !== "eu", titulo: m.titulo, categoria: m.categoria,
+          tipoRegistro: "memoria", id: m.id, tombo: m.tombo, soNota: m.criadoPor !== "eu", titulo: m.titulo, fotos: m.fotos, categoria: m.categoria,
           data: m.data, local: m.local ?? "", nota: m.notas.find((n) => n.autora === "eu")?.texto ?? "",
           musicaTitulo: m.musica?.titulo ?? "", musicaArtista: m.musica?.artista ?? "", musicaUrl: m.musica?.url ?? "",
         },
@@ -171,6 +175,19 @@ function useAcervoEstado(memorias: Promise<Memoria[]>) {
       if (r.nova) router.push("/acervo");
     },
     [avisar, router],
+  );
+
+  /**
+   * Depois que a server action apagou a peça. A ficha já fechou quando o formulário
+   * de edição abriu (painéis não se empilham sobre ela); aqui sai o formulário.
+   */
+  const concluirApagar = useCallback(
+    (tombo: string) => {
+      setPainel(null);
+      setSorteada(null);
+      avisar(`${tombo} apagada`);
+    },
+    [avisar],
   );
 
   const editarEscrito = useCallback(
@@ -256,7 +273,7 @@ function useAcervoEstado(memorias: Promise<Memoria[]>) {
   return {
     memorias, escritos, desejos, painel, aviso, tamanhoLeitura, gavetas, fichaAberta, sorteada,
     setTamanhoLeitura, fechar, abrirLeitura, abrirRegistro, sortear, abrirFicha, fecharFicha, aoAbrirFichaPorLink,
-    registrarGaveta, registrarFicha, editarMemoria, concluirMemoria, editarEscrito, editarDesejo, salvar, vivemosIsso,
+    registrarGaveta, registrarFicha, editarMemoria, concluirMemoria, concluirApagar, editarEscrito, editarDesejo, salvar, vivemosIsso,
   };
 }
 

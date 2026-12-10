@@ -6,10 +6,10 @@ import { Carimbo } from "@/components/ui/Carimbo";
 import { Gaveta } from "@/components/ui/Gaveta";
 import { IconeLapis } from "@/components/ui/IconeLapis";
 import { ordenarPorData, useAcervo, useMemorias } from "@/lib/acervo-store";
-import { assinaturaNota, procedencia, rotuloCategoria } from "@/lib/categorias";
+import { assinaturaNota, descreverTecnica, procedencia, rotuloCategoria } from "@/lib/categorias";
 import { dataLonga } from "@/lib/datas";
 import { useParams } from "next/navigation";
-import { Suspense, useLayoutEffect } from "react";
+import { Suspense, useLayoutEffect, useState } from "react";
 
 /**
  * Ficha da peça aberta pela URL (/acervo/AC-2026.004): gaveta no desktop, folha no celular.
@@ -39,6 +39,9 @@ function Ficha({ tombo }: { tombo: string }) {
 
   useLayoutEffect(() => registrarFicha(tombo), [registrarFicha, tombo]);
 
+  // Foto à vista. Guardada com o tombo: ao trocar de ficha (a gaveta fica montada), volta à capa.
+  const [vista, setVista] = useState<{ tombo: string; id: string } | null>(null);
+
   if (!m) {
     return (
       <Gaveta aoFechar={fecharFicha} rotulo="Peça não encontrada">
@@ -58,13 +61,16 @@ function Ficha({ tombo }: { tombo: string }) {
 
   const ir = (d: number) => abrirFicha(ordem[(i + d + ordem.length) % ordem.length].tombo);
   const minha = m.criadoPor === "eu";
+  const capa = m.fotos.find((x) => x.capa) ?? m.fotos[0] ?? null;
+  const foto = (vista?.tombo === m.tombo && m.fotos.find((x) => x.id === vista.id)) || capa;
+  const nFoto = foto ? m.fotos.indexOf(foto) + 1 : 0;
 
   const campos: [string, string][] = [
     ["Nº de tombo", m.tombo],
     ["Data", dataLonga(m.data, m.precisao)],
     ["Local", m.local || "não informado"],
     ["Categoria", rotuloCategoria(m.categoria)],
-    ["Técnica", m.tecnica || "não informada"],
+    ["Técnica", (foto ? descreverTecnica(foto) : m.tecnica) || "não informada"],
     ["Procedência", procedencia(m.criadoPor)],
     ["Status", m.desejoOrigemId ? "incorporada de um desejo" : "catalogada"],
   ];
@@ -97,8 +103,33 @@ function Ficha({ tombo }: { tombo: string }) {
         </span>
       </div>
       <div className="arch">
-        <Chapa memoria={m} proporcao="4/5" />
+        <Chapa
+          memoria={foto ? { ...m, imagem: foto.imagem, miniatura: foto.miniatura } : m}
+          proporcao="4/5"
+          descricao={foto ? foto.legenda || `Foto ${nFoto} de “${m.titulo}”` : undefined}
+        />
       </div>
+      {foto?.legenda && <p className="legenda">{foto.legenda}</p>}
+      {m.fotos.length > 1 && (
+        // Outras fotos da peça: miniaturas em chapa; a que está à vista ganha filete e aria-current.
+        <div className="fotos-tira" role="group" aria-label={`Fotos da peça, ${nFoto} de ${m.fotos.length}`}>
+          {m.fotos.map((x, j) => (
+            <button
+              key={x.id}
+              type="button"
+              className={x === foto ? "on" : undefined}
+              aria-current={x === foto ? "true" : undefined}
+              aria-label={`Ver foto ${j + 1} de ${m.fotos.length}${x.legenda ? `: ${x.legenda}` : ""}`}
+              onClick={() => setVista({ tombo: m.tombo, id: x.id })}
+            >
+              <Chapa memoria={{ ...m, imagem: x.imagem, miniatura: x.miniatura }} proporcao="1/1" mini />
+            </button>
+          ))}
+          <span className="mono text-soft fotos-conta" aria-hidden="true">
+            foto {nFoto} de {m.fotos.length}
+          </span>
+        </div>
+      )}
       <div className="flex justify-between items-start gap-3 mt-5">
         <h2 className="disp" style={{ fontSize: 38 }}>
           {m.titulo}

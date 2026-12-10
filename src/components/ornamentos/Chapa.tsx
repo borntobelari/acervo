@@ -10,18 +10,22 @@ export function Chapa({
   memoria,
   proporcao = "4/5",
   mini = false,
+  descricao,
 }: {
   memoria: Pick<Memoria, "tombo" | "gradiente" | "imagem" | "miniatura">;
   proporcao?: string;
   mini?: boolean;
+  /** Texto alternativo da foto (a foto é fundo CSS: sem ele, fica decorativa). */
+  descricao?: string;
 }) {
   const [a, b] = memoria.gradiente;
   const foto = mini ? (memoria.miniatura ?? memoria.imagem) : memoria.imagem;
   const gradiente = `linear-gradient(150deg, var(--${a}), var(--${b}))`;
   const fundo = foto ? `center / cover no-repeat url(${JSON.stringify(foto)}), ${gradiente}` : gradiente;
+  const comDescricao = Boolean(foto && descricao);
   return (
     <div className={mini ? "plate mini" : "plate"} style={{ aspectRatio: proporcao }}>
-      <div className="img" style={{ background: fundo }}>
+      <div className="img" style={{ background: fundo }} role={comDescricao ? "img" : undefined} aria-label={comDescricao ? descricao : undefined}>
         {!foto && (
           <span className="ph" aria-hidden="true">
             ✦

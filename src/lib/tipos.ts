@@ -28,6 +28,25 @@ export interface Musica {
   url: string | null;
 }
 
+/** Técnica de uma foto (enum tecnica_foto do banco). */
+export type TecnicaFoto = "celular" | "analogica" | "print" | "outra";
+
+/** Foto de uma peça, já com URLs assinadas (bucket privado). */
+export interface FotoMemoria {
+  id: string;
+  /** URL assinada (curta duração) da versão principal (~2000px). */
+  imagem: string | null;
+  /** URL assinada da miniatura (~480px). */
+  miniatura: string | null;
+  largura: number | null;
+  altura: number | null;
+  legenda: string | null;
+  tecnica: TecnicaFoto;
+  /** Ex.: "luz de palco, tremida (com carinho)". */
+  tecnicaObs: string | null;
+  capa: boolean;
+}
+
 export interface Memoria {
   id: string;
   tombo: string;
@@ -50,6 +69,8 @@ export interface Memoria {
   imagem: string | null;
   /** URL assinada da miniatura da capa (índice). */
   miniatura: string | null;
+  /** Todas as fotos, na ordem de exibição (a capa está entre elas). */
+  fotos: FotoMemoria[];
 }
 
 export type TipoEscrito = "poema" | "carta" | "letra" | "bilhete" | "texto";

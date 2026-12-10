@@ -30,14 +30,16 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
 - Supabase: `src/lib/supabase/` (servidor, navegador, proxy, `banco.types.ts` mantido à mão junto das migrações). No Next 16 o middleware é `src/proxy.ts`.
 - Sessão: `obterPerfil()`/`exigirPerfil()` em `src/lib/sessao.ts` (`use cache: private`); no cliente, `usePerfil()` dentro de `<Suspense>`. Autorização de verdade é o RLS; o proxy só redireciona.
 - Mutações por server actions em `src/lib/acoes/`, validadas com zod; `redirect()` fora de `try/catch`.
+- Fotos: preparadas no navegador (`src/lib/imagens/preparar.ts`: EXIF só para sugerir data, HEIC via `heic-to` sob demanda, 2000px + `_thumb` 480px em WebP/JPEG sem EXIF) e enviadas direto ao bucket privado `fotos` (`enviar.ts`, `{perfil}/{ano}/{uuid}`). A server action só grava a lista final pela função `salvar_fotos_memoria` (transação: apaga as que saíram, ordem, capa, novas) e remove do Storage os arquivos que saíram. Envios que não entram numa peça são apagados ao fechar o formulário.
 
 ## Fases (docs/ACERVO.md, seção 6)
 
 1. ✅ Base: Next.js + Tailwind + tokens + fontes + casca responsiva com dados fictícios.
 2. ✅ Banco e login (Supabase, RLS, proxy).
 3. Acervo: índice por ano/mês, ficha com rota interceptada.
-4. Upload (compressão, HEIC, EXIF).
-   - Incluir **apagar peça** (adiado da Fase 3 para remover também as fotos do Storage, principal e `_thumb`): link discreto "Apagar peça" no fim do formulário de edição, só para quem postou; confirmação dentro da gaveta ("Apagar" / "Manter"), sem `confirm()`; fecha a ficha e avisa "AC-… apagada"; o tombo não é reaproveitado. Mesmo padrão depois em Escritos e Desejos.
-5. Escritos (rascunho/publicado).
-6. Desejos (`marcar_vivido` e fluxo completo).
+4. ✅ Upload (compressão, HEIC, EXIF), várias fotos por peça (ordem, capa, legenda, técnica por foto) e apagar peça.
+5. Escritos (rascunho/publicado). Incluir **apagar texto** no mesmo padrão do "Apagar peça" (abaixo).
+6. Desejos (`marcar_vivido` e fluxo completo). Incluir **apagar desejo** no mesmo padrão; a folha do "Vivemos isso!" reaproveita `useFotos`/`CampoFotos` e envia as fotos em `p_fotos`.
+
+**Padrão "apagar"** (`ApagarPeca` em `src/components/registrar/Registro.tsx`): link discreto no fim do formulário de edição, só para quem postou; confirmação dentro da gaveta ("Apagar" / "Manter", foco em "Manter"), sem `confirm()`; fecha o painel e avisa "AC-… apagada"; o tombo não é reaproveitado.
 7. Música tema, PWA, polimento e deploy.

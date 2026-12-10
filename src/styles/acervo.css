@@ -237,6 +237,18 @@
     display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px;
     color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
   }
+  /* fotos da ficha: legenda em itálico e tira de miniaturas em chapa */
+  .legenda { font-style: italic; color: var(--soft); font-size: 15px; margin: 12px 0 0; overflow-wrap: anywhere; }
+  .fotos-tira { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 18px 0 4px; }
+  .fotos-tira button { width: 60px; padding: 0; position: relative; transition: transform .2s var(--ease); }
+  .fotos-tira button:active { transform: scale(.97); }
+  /* à vista: traço fino embaixo (como a navegação), além de aria-current */
+  .fotos-tira .on::after {
+    content: ""; position: absolute; left: 50%; bottom: -9px; width: 18px; height: 1px;
+    background: var(--ink); transform: translateX(-50%);
+  }
+  .fotos-conta { margin-left: auto; }
+
   /* campos de música no formulário: grupo opcional sob um rótulo em itálico */
   .musica-campos { border: 0; margin: 26px 0 0; padding: 0; min-width: 0; }
   .musica-campos legend { padding: 0; margin: 0; }
@@ -266,6 +278,37 @@
   .arquivo input:focus-visible + .pill { outline: 2px solid var(--stamp); outline-offset: 2px; }
   .arquivo:active .pill { transform: scale(.97); }
   .arquivo-nome { min-width: 0; overflow-wrap: anywhere; }
+  /* lista de fotos do formulário: chapa em miniatura + dados, separadas por filete */
+  .fotos-lista { list-style: none; margin: 0; padding: 0; }
+  .foto-item {
+    display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: start;
+    padding: 18px 0 16px; border-bottom: 1px solid var(--line);
+  }
+  .foto-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; }
+  .foto-progresso { height: 1px; margin: 8px 0 2px; background: var(--line); }
+  .foto-progresso span { display: block; height: 100%; background: var(--ink); transition: width .2s linear; }
+  .foto-erro { margin-top: 10px; }
+  .foto-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 2px 0 0 -8px; }
+  .foto-acoes button {
+    padding: 0 8px; color: var(--ink);
+    text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+  }
+  .foto-acoes button[aria-pressed="true"] { text-decoration: none; }
+  .foto-acoes button:disabled { opacity: .35; cursor: default; text-decoration: none; }
+  .foto-item .lbl { margin-top: 10px; }
+  /* data sugerida pelo EXIF */
+  .dica-data { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 8px 0 0; }
+  .dica-usar, .apagar-link {
+    min-height: 44px; margin-block: -12px; padding: 0 2px; color: var(--ink);
+    text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+  }
+  /* apagar peça: link discreto no fim do formulário; confirmação com filete à esquerda */
+  .apagar { margin-top: 34px; }
+  .apagar-link { color: var(--soft); margin-block: 0; }
+  .apagar-link:disabled { opacity: .45; cursor: default; }
+  .apagar-confirma { border-left: 1px solid var(--ink); padding-left: 14px; }
+  .apagar-pergunta { margin: 0; overflow-wrap: anywhere; }
+  .apagar-botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
   /* Select: mesmo traço dos outros campos (só filete inferior) e chevron fino em tinta. */
   select.in {
     appearance: none; cursor: pointer; padding-right: 28px;
@@ -405,7 +448,10 @@
     .irow:hover .t, .erow:hover .t { font-style: italic; }
     .nav .plus:hover { transform: rotate(90deg); }
     .sn:hover { padding-left: 6px; color: var(--ink); }
-    .conta-sair:hover, .musica-ouvir:hover { text-decoration-color: var(--ink); }
+    .conta-sair:hover, .musica-ouvir:hover, .dica-usar:hover, .apagar-link:not(:disabled):hover,
+    .foto-acoes button:not(:disabled):hover { text-decoration-color: var(--ink); }
+    .apagar-link:not(:disabled):hover { color: var(--ink); }
+    .fotos-tira button:hover .plate { border-color: var(--ink); }
     select.in option:not(:checked):hover { background: color-mix(in srgb, var(--ice) 45%, transparent); }
   }
 }
