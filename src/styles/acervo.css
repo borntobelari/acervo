@@ -69,6 +69,8 @@
     font-size: clamp(60px, 17cqw, 132px); margin: 6px 0 0; position: relative;
     animation: rise .9s cubic-bezier(.2, .8, .2, 1) both;
   }
+  /* Acento de maiúscula (À) sobe além do line-height 1: folga proporcional ao tamanho do título. */
+  .h1-acento { margin-top: .2em; }
   .lede { font-style: italic; color: var(--soft); margin: 6px 0 20px; position: relative; }
   /* filete duplo */
   .h1 + .lede::after {
