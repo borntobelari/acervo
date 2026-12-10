@@ -252,10 +252,10 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   );
 }
 
-function rotuloEstado(x: ItemFoto) {
+function rotuloEstado(x: ItemFoto, contexto: "peca" | "restaurante") {
   switch (x.estado) {
     case "salva":
-      return "no acervo";
+      return contexto === "restaurante" ? "guardada" : "no acervo";
     case "preparando":
       return "preparando…";
     case "pronta":
@@ -273,7 +273,18 @@ function rotuloEstado(x: ItemFoto) {
  * Fotos da peça: pílula "Escolher fotos" no estilo do app e, para cada foto, a chapa
  * em miniatura, capa, ordem, legenda e técnica (com observação).
  */
-export function CampoFotos({ fotos, gradiente, invalido }: { fotos: Fotos; gradiente: Gradiente; invalido: Record<string, unknown> }) {
+export function CampoFotos({
+  fotos,
+  gradiente,
+  invalido,
+  contexto = "peca",
+}: {
+  fotos: Fotos;
+  gradiente: Gradiente;
+  invalido: Record<string, unknown>;
+  /** Fotos de uma peça (padrão) ou de um restaurante de "À mesa". */
+  contexto?: "peca" | "restaurante";
+}) {
   const idRotulo = useId();
   const idResumo = useId();
   const { itens, capa, aviso } = fotos;
@@ -313,7 +324,7 @@ export function CampoFotos({ fotos, gradiente, invalido }: { fotos: Fotos; gradi
       {aviso && <p className="alerta">{aviso}</p>}
 
       {itens.length > 0 && (
-        <ol className="fotos-lista" aria-label="Fotos da peça, na ordem de exibição">
+        <ol className="fotos-lista" aria-label={`Fotos ${contexto === "restaurante" ? "do restaurante" : "da peça"}, na ordem de exibição`}>
           {itens.map((x, i) => {
             const ehCapa = x.chave === capa;
             const n = i + 1;
@@ -336,7 +347,7 @@ export function CampoFotos({ fotos, gradiente, invalido }: { fotos: Fotos; gradi
                       foto {n}
                       {ehCapa && " · capa"}
                     </span>
-                    <span className="mono text-soft">{rotuloEstado(x)}</span>
+                    <span className="mono text-soft">{rotuloEstado(x, contexto)}</span>
                   </p>
                   {x.estado === "enviando" && (
                     <div

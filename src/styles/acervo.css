@@ -201,10 +201,46 @@
   .vivido-origem { margin: 14px 0 4px; }
   .vivido-origem .lede { margin: 6px 0 0; }
 
+  /* ---------- À mesa ---------- */
+  /* Nome do restaurante: botão que abre a ficha, com cara do título dos desejos. */
+  .mesa-nome { text-align: left; min-height: 44px; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  .mesa-visita { margin: 2px 0 0; }
+  .mesa-titulo { overflow-wrap: anywhere; min-width: 0; }
+  .mesa-sem-nota { margin-top: 6px; }
+  /* Nota geral: ✦ + número escrito, na fonte de display. */
+  .nota-geral { font: italic 22px/1.1 var(--disp); color: var(--ink); white-space: nowrap; }
+  .wish-vivido .nota-geral { margin-top: 8px; }
+  .avaliacao-voz p { margin: 0 0 4px; overflow-wrap: anywhere; }
+  /* Avaliação: três linhas de ✦ (rádios nativos escondidos, alvo de 44px por estrela). */
+  .avaliacao { border: 0; margin: 26px 0 0; padding: 0; min-width: 0; }
+  .avaliacao legend { padding: 0; margin: 0; }
+  .estrelas { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .estrelas legend { padding: 0; }
+  .estrelas-op { display: flex; flex-wrap: wrap; align-items: center; }
+  .estrela { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; font-size: 24px; color: var(--ink); cursor: pointer; }
+  .estrela input:focus-visible + span { outline: 2px solid var(--stamp); outline-offset: 2px; border-radius: 4px; }
+  .estrela:active span { transform: scale(.92); }
+  .estrelas-valor { margin-left: 8px; }
+  /* Registrar: quatro tipos no segmentado; no celular estreito, rola sem cortar. */
+  .seg-tipos { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg-tipos .seg { white-space: nowrap; }
+  .seg-tipos .seg button { padding: 0 12px; }
+  /* Levar para o Acervo: fotos do restaurante com caixa de seleção. */
+  .levar-fotos { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+  .levar-fotos legend { padding: 0; }
+  .levar-lista { list-style: none; margin: 8px 0 0; padding: 0; }
+  .levar-item {
+    display: grid; grid-template-columns: 24px 64px minmax(0, 1fr); gap: 12px; align-items: center;
+    min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .levar-item input { width: 20px; height: 20px; accent-color: var(--ink); }
+  .levar-item .mono { overflow-wrap: anywhere; }
+
   /* ---------- barra inferior ---------- */
   .nav {
     position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; z-index: 20;
-    display: grid; grid-template-columns: 1fr 1fr 64px 1fr; align-items: center;
+    /* Acervo, Escritos | + | Desejos, À mesa */
+    display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center;
     padding: 6px 8px env(safe-area-inset-bottom, 0px);
     background: var(--glass); backdrop-filter: blur(18px) saturate(1.3); border-top: 1px solid var(--line);
   }
@@ -223,6 +259,11 @@
     padding: 0; transition: transform .3s;
   }
   .nav .plus::after { display: none; }
+  .nav a { white-space: nowrap; }
+  /* Celulares bem estreitos (320px): cinco itens ainda cabem sem cortar "Escritos". */
+  @media (max-width: 359px) {
+    .nav a { font-size: 17px; }
+  }
 
   /* ---------- gaveta / folha ---------- */
   .ov {

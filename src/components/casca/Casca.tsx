@@ -1,11 +1,14 @@
 "use client";
 
 import { Vivemos } from "@/components/desejos/Vivemos";
+import { Comemos } from "@/components/mesa/Comemos";
+import { FichaRestaurante } from "@/components/mesa/FichaRestaurante";
+import { Levar } from "@/components/mesa/Levar";
 import { DivisorLuas } from "@/components/ornamentos/DivisorLuas";
 import { Registro } from "@/components/registrar/Registro";
 import { ErroCarregar } from "@/components/ui/Estados";
 import { TocandoAgora } from "@/components/ui/MiniPlayer";
-import { useAcervo, useDesejos, useEscritos, useMemorias } from "@/lib/acervo-store";
+import { useAcervo, useDesejos, useEscritos, useMemorias, useRestaurantes } from "@/lib/acervo-store";
 import { pecasCatalogadas } from "@/lib/categorias";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
@@ -16,6 +19,7 @@ const SALAS = [
   { segmento: "acervo", rotulo: "Acervo" },
   { segmento: "escritos", rotulo: "Escritos" },
   { segmento: "desejos", rotulo: "Desejos" },
+  { segmento: "mesa", rotulo: "À mesa" },
 ] as const;
 
 type Segmento = (typeof SALAS)[number]["segmento"];
@@ -34,13 +38,23 @@ function ContagemDesejos() {
   return String(useDesejos().filter((d) => d.status !== "vivido").length).padStart(2, "0");
 }
 
+/** À mesa: contam os restaurantes ainda a provar. */
+function ContagemMesa() {
+  return String(useRestaurantes().filter((r) => r.status === "a_provar").length).padStart(2, "0");
+}
+
+const CONTAGENS: Record<Segmento, () => ReactNode> = {
+  acervo: () => <ContagemAcervo formato="numero" />,
+  escritos: () => <ContagemEscritos />,
+  desejos: () => <ContagemDesejos />,
+  mesa: () => <ContagemMesa />,
+};
+
 /** Contagem de uma sala na barra lateral: "--" enquanto carrega ou se a leitura falhar. */
 function Contagem({ segmento }: { segmento: Segmento }) {
   return (
     <ErroCarregar mensagem="--" compacto>
-      <Suspense fallback="--">
-        {segmento === "acervo" ? <ContagemAcervo formato="numero" /> : segmento === "escritos" ? <ContagemEscritos /> : <ContagemDesejos />}
-      </Suspense>
+      <Suspense fallback="--">{CONTAGENS[segmento]()}</Suspense>
     </ErroCarregar>
   );
 }
@@ -141,9 +155,11 @@ export function Casca({ children, gaveta }: { children: ReactNode; gaveta: React
         <button type="button" className="plus" aria-label="Registrar novo item" onClick={() => abrirRegistro()}>
           +
         </button>
-        <LinkSala segmento="desejos" classe="">
-          Desejos
-        </LinkSala>
+        {SALAS.slice(2).map((s) => (
+          <LinkSala key={s.segmento} segmento={s.segmento} classe="">
+            {s.rotulo}
+          </LinkSala>
+        ))}
       </nav>
 
       {gaveta}
@@ -151,6 +167,9 @@ export function Casca({ children, gaveta }: { children: ReactNode; gaveta: React
         <Registro key={JSON.stringify([painel.edicao, painel.inicial])} edicao={painel.edicao} inicial={painel.inicial} />
       )}
       {painel?.tipo === "vivido" && <Vivemos key={painel.desejo.id} desejo={painel.desejo} />}
+      {painel?.tipo === "restaurante" && <FichaRestaurante key={painel.id} id={painel.id} />}
+      {painel?.tipo === "comemos" && <Comemos key={painel.restaurante.id} restaurante={painel.restaurante} />}
+      {painel?.tipo === "levar" && <Levar key={painel.restaurante.id} restaurante={painel.restaurante} />}
 
       {aviso && (
         <div key={aviso.id} className="toast" role="status">

@@ -13,7 +13,7 @@ export const TAG_MEMORIAS = "memorias";
 const VALIDADE_FOTO_S = 60 * 60;
 
 const COLUNAS = `
-  id, tombo, titulo, data, data_precisao, categoria, local, desejo_origem_id, criado_por,
+  id, tombo, titulo, data, data_precisao, categoria, local, desejo_origem_id, restaurante_origem_id, criado_por,
   musica_titulo, musica_artista, musica_url,
   memoria_notas ( autora_id, texto, criado_em ),
   memoria_fotos ( id, caminho, caminho_miniatura, largura, altura, legenda, capa, ordem, tecnica, tecnica_obs )
@@ -92,6 +92,7 @@ export async function listarMemorias(): Promise<Memoria[]> {
         : null,
       criadoPor: voz(m.criado_por),
       desejoOrigemId: m.desejo_origem_id,
+      restauranteOrigemId: m.restaurante_origem_id,
       gradiente: GRADIENTES[(n - 1) % GRADIENTES.length],
       imagem: capa?.imagem ?? null,
       miniatura: capa?.miniatura ?? null,

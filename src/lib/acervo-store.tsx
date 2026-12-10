@@ -11,12 +11,30 @@
     está aberta.
   - Desejos: do Supabase, do mesmo jeito (src/lib/dados/desejos.ts, src/lib/acoes/desejos.ts).
     O "Vivemos isso!" abre uma folha própria (painel "vivido") que cria a peça vinculada.
+  - À mesa (restaurantes): do Supabase, do mesmo jeito (src/lib/dados/restaurantes.ts,
+    src/lib/acoes/restaurantes.ts). Ficha do restaurante, "Comemos aqui!" e "Levar para o
+    Acervo" são painéis da casca (sem URL própria).
 */
 import { useRouter } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Escrito, FotoMemoria, Memoria, StatusEscrito, TipoEscrito } from "./tipos";
+import type {
+  Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Escrito, FotoMemoria, Memoria, Restaurante, StatusEscrito, TipoEscrito, Voltaria,
+} from "./tipos";
 
-export type TipoRegistro = "memoria" | "texto" | "desejo";
+export type TipoRegistro = "memoria" | "texto" | "desejo" | "restaurante";
+
+/** Campos da visita: no "Comemos aqui!" e na edição de um restaurante visitado. */
+export interface FormVisita {
+  /** Dia da visita (yyyy-mm-dd). */
+  data: string;
+  voltariamos: Voltaria | "";
+  /** 0 = sem nota escolhida (avaliação de quem está logada). */
+  ambiente: number;
+  comida: number;
+  custoBeneficio: number;
+  pratoPreferido: string;
+  nota: string;
+}
 
 export interface FormRegistro {
   tipoRegistro: TipoRegistro;
@@ -58,16 +76,49 @@ export interface FormRegistro {
   vivido?: boolean;
   /** Edição de desejo cadastrado pela outra (só se for das duas): não muda o "de quem" nem apaga. */
   desejoDaOutra?: boolean;
+  // restaurante (o nome vai em `titulo`; `onde` e `porQue` são os mesmos campos do desejo;
+  // as fotos, em `fotos`)
+  link: string;
+  /** Tipos de cozinha separados por vírgula. */
+  cozinhas: string;
+  /** "" (não sabemos) ou "1" a "4". */
+  faixaPreco: string;
+  /** "" (não sabemos), "sim" ou "nao". */
+  aceitaVr: string;
+  /** Restaurante visitado: a edição traz a visita (data, voltaríamos, fotos e minha avaliação). */
+  visita?: FormVisita;
+  /** Cadastrado pela outra: as duas editam, só quem cadastrou apaga. */
+  restauranteDaOutra?: boolean;
 }
 
 /**
  * Painel da casca (ficha e leitura são rotas):
  * - "registro": o formulário de Registrar/editar;
- * - "vivido": a folha do "Vivemos isso!", já preenchida com o desejo.
+ * - "vivido": a folha do "Vivemos isso!", já preenchida com o desejo;
+ * - "restaurante": a ficha de um restaurante (pelo id: lê sempre os dados atuais);
+ * - "comemos": a folha do "Comemos aqui!";
+ * - "levar": a folha do "Levar para o Acervo".
  */
 export type Painel =
   | { tipo: "registro"; edicao: Partial<FormRegistro> | null; inicial?: TipoRegistro }
-  | { tipo: "vivido"; desejo: Desejo };
+  | { tipo: "vivido"; desejo: Desejo }
+  | { tipo: "restaurante"; id: string }
+  | { tipo: "comemos"; restaurante: Restaurante }
+  | { tipo: "levar"; restaurante: Restaurante };
+
+/** Visita de um restaurante no formato do formulário (a avaliação é a de quem está logada). */
+export function visitaDoRestaurante(r: Restaurante, hoje: string): FormVisita {
+  const minha = r.avaliacoes.find((a) => a.autora === "eu");
+  return {
+    data: r.visitadoEm ?? hoje,
+    voltariamos: r.voltariamos ?? "",
+    ambiente: minha?.ambiente ?? 0,
+    comida: minha?.comida ?? 0,
+    custoBeneficio: minha?.custoBeneficio ?? 0,
+    pratoPreferido: minha?.pratoPreferido ?? "",
+    nota: minha?.nota ?? "",
+  };
+}
 
 interface Aviso {
   id: number;
@@ -85,7 +136,12 @@ export const ordenarPorData = (ms: readonly Memoria[]) => [...ms].sort((a, b) =>
 /** Tamanho da letra na leitura de Escritos: de 16 a 26px, passo 2, padrão 19. */
 export const LETRA_LEITURA = { min: 16, max: 26, passo: 2, padrao: 19 } as const;
 
-function useAcervoEstado(memorias: Promise<Memoria[]>, escritos: Promise<Escrito[]>, desejos: Promise<Desejo[]>) {
+function useAcervoEstado(
+  memorias: Promise<Memoria[]>,
+  escritos: Promise<Escrito[]>,
+  desejos: Promise<Desejo[]>,
+  restaurantes: Promise<Restaurante[]>,
+) {
   const router = useRouter();
   const [painel, setPainel] = useState<Painel | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
@@ -292,11 +348,58 @@ function useAcervoEstado(memorias: Promise<Memoria[]>, escritos: Promise<Escrito
     [avisar],
   );
 
+  /** Ficha do restaurante (painel; lê os dados atuais pelo id). */
+  const abrirRestaurante = useCallback((id: string) => abrirPainel({ tipo: "restaurante", id }), [abrirPainel]);
+
+  /** Lápis do restaurante: as duas editam (só quem cadastrou apaga). Visitado: a visita vem junto. */
+  const editarRestaurante = useCallback(
+    (r: Restaurante) => {
+      abrirPainel({
+        tipo: "registro",
+        edicao: {
+          tipoRegistro: "restaurante", id: r.id, tombo: r.tombo, titulo: r.nome, onde: r.onde ?? "", link: r.link ?? "",
+          cozinhas: r.cozinhas.join(", "), porQue: r.porQue ?? "", faixaPreco: r.faixaPreco ? String(r.faixaPreco) : "",
+          aceitaVr: r.aceitaVr === null ? "" : r.aceitaVr ? "sim" : "nao", fotos: r.fotos,
+          restauranteDaOutra: r.criadoPor !== "eu",
+          // Visitado sempre tem data (o banco garante); o "hoje" de reserva não chega a ser usado.
+          ...(r.status === "visitado" && { visita: visitaDoRestaurante(r, r.visitadoEm ?? "") }),
+        },
+      });
+    },
+    [abrirPainel],
+  );
+
+  /** Depois que a server action guardou o restaurante. Novo: a sala aparece por baixo. */
+  const concluirRestaurante = useCallback(
+    (r: { nova: boolean; aviso: string }) => {
+      setPainel(null);
+      avisar(r.aviso);
+      if (r.nova) router.push("/mesa");
+    },
+    [avisar, router],
+  );
+
+  /** "Comemos aqui!": folha da visita (data, fotos, avaliação, voltaríamos). */
+  const abrirComemos = useCallback((r: Restaurante) => abrirPainel({ tipo: "comemos", restaurante: r }), [abrirPainel]);
+
+  /** "Levar para o Acervo": folha que cria a peça com as fotos escolhidas. */
+  const abrirLevar = useCallback((r: Restaurante) => abrirPainel({ tipo: "levar", restaurante: r }), [abrirPainel]);
+
+  /** Depois do "Comemos aqui!" ou do "Levar para o Acervo": fecha a folha e avisa. */
+  const concluirPainel = useCallback(
+    (texto: string) => {
+      setPainel(null);
+      avisar(texto);
+    },
+    [avisar],
+  );
+
   return {
-    memorias, escritos, desejos, painel, aviso, tamanhoLeitura, gavetas, fichaAberta, leituraAberta, sorteada,
+    memorias, escritos, desejos, restaurantes, painel, aviso, tamanhoLeitura, gavetas, fichaAberta, leituraAberta, sorteada,
     setTamanhoLeitura, fechar, abrirRegistro, sortear, abrirFicha, fecharFicha, fecharLeitura, aoAbrirRotaPorLink,
     registrarGaveta, registrarFicha, registrarLeitura, editarMemoria, concluirMemoria, concluirEscrito, concluirApagar,
     editarEscrito, editarDesejo, concluirDesejo, vivemosIsso, concluirVivido,
+    abrirRestaurante, editarRestaurante, concluirRestaurante, abrirComemos, abrirLevar, concluirPainel,
   };
 }
 
@@ -307,14 +410,16 @@ export function AcervoProvider({
   memorias,
   escritos,
   desejos,
+  restaurantes,
   children,
 }: {
   memorias: Promise<Memoria[]>;
   escritos: Promise<Escrito[]>;
   desejos: Promise<Desejo[]>;
+  restaurantes: Promise<Restaurante[]>;
   children: ReactNode;
 }) {
-  return <Ctx value={useAcervoEstado(memorias, escritos, desejos)}>{children}</Ctx>;
+  return <Ctx value={useAcervoEstado(memorias, escritos, desejos, restaurantes)}>{children}</Ctx>;
 }
 
 export function useAcervo(): AcervoCtx {
@@ -342,4 +447,12 @@ export function useEscritos(): Escrito[] {
  */
 export function useDesejos(): Desejo[] {
   return use(useAcervo().desejos);
+}
+
+/**
+ * Restaurantes de "À mesa" (a provar e visitados). Suspende até os dados chegarem: usar
+ * dentro de <Suspense> e de <ErroCarregar>.
+ */
+export function useRestaurantes(): Restaurante[] {
+  return use(useAcervo().restaurantes);
 }

@@ -7,8 +7,10 @@ import type { ResultadoApagar } from "@/lib/acoes/comum";
 import { apagarDesejo, salvarDesejo } from "@/lib/acoes/desejos";
 import { apagarEscrito, salvarEscrito } from "@/lib/acoes/escritos";
 import { apagarMemoria, salvarMemoria } from "@/lib/acoes/memorias";
-import { useAcervo, useDesejos, type FormRegistro, type TipoRegistro } from "@/lib/acervo-store";
-import { CATEGORIAS_MEMORIA, TIPOS_ESCRITO } from "@/lib/categorias";
+import { apagarRestaurante, salvarRestaurante } from "@/lib/acoes/restaurantes";
+import { CamposVisita } from "@/components/mesa/campos";
+import { useAcervo, useDesejos, type FormRegistro, type FormVisita, type TipoRegistro } from "@/lib/acervo-store";
+import { CATEGORIAS_MEMORIA, OPCOES_FAIXA, TIPOS_ESCRITO } from "@/lib/categorias";
 import { hojeISO } from "@/lib/datas";
 import type { Gradiente, StatusEscrito } from "@/lib/tipos";
 import { Suspense, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
@@ -19,7 +21,14 @@ const TIPOS_REGISTRO = [
   { valor: "memoria", rotulo: "Memória" },
   { valor: "texto", rotulo: "Texto" },
   { valor: "desejo", rotulo: "Desejo" },
+  { valor: "restaurante", rotulo: "Restaurante" },
 ] as const satisfies readonly { valor: TipoRegistro; rotulo: string }[];
+
+const OPCOES_VR = [
+  { valor: "", rotulo: "não sabemos" },
+  { valor: "sim", rotulo: "aceita" },
+  { valor: "nao", rotulo: "não aceita" },
+] as const;
 
 const STATUS_ESCRITO = [
   { valor: "rascunho", rotulo: "Rascunho" },
@@ -32,16 +41,19 @@ const GRADIENTE_PREVIA: Gradiente = ["ice", "lav"];
 type CampoComErro =
   | "titulo" | "data" | "nota" | "musicaTitulo" | "musicaArtista" | "musicaUrl" | "fotos"
   | "corpo" | "epigrafe" | "dataEscrita"
-  | "tags" | "porQue" | "onde";
+  | "tags" | "porQue" | "onde"
+  | "nome" | "link" | "cozinhas" | "avaliacao" | "pratoPreferido";
 
-/** Registrar (+) e edição: Memória | Texto | Desejo. `inicial` escolhe a aba de um registro novo. */
+/** Registrar (+) e edição: Memória | Texto | Desejo | Restaurante. `inicial` escolhe a aba de um registro novo. */
 export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | null; inicial?: TipoRegistro }) {
-  const { fechar, concluirMemoria, concluirEscrito, concluirDesejo } = useAcervo();
+  const { fechar, concluirMemoria, concluirEscrito, concluirDesejo, concluirRestaurante } = useAcervo();
+  const [hoje] = useState(hojeISO);
   const [f, setF] = useState<FormRegistro>(() => ({
-    tipoRegistro: inicial ?? "memoria", titulo: "", fotos: [], categoria: "show", data: hojeISO(), local: "", nota: "", soNota: false,
+    tipoRegistro: inicial ?? "memoria", titulo: "", fotos: [], categoria: "show", data: hoje, local: "", nota: "", soNota: false,
     musicaTitulo: "", musicaArtista: "", musicaUrl: "",
-    tipo: "poema", status: "rascunho", epigrafe: "", dataEscrita: hojeISO(), corpo: "",
+    tipo: "poema", status: "rascunho", epigrafe: "", dataEscrita: hoje, corpo: "",
     dono: "duas", categoriaDesejo: "experiencia", tags: "", porQue: "", onde: "",
+    link: "", cozinhas: "", faixaPreco: "", aceitaVr: "",
     ...edicao,
   }));
   const [erro, setErro] = useState<{ texto: string; campo: CampoComErro | null } | null>(null);
@@ -49,6 +61,8 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
   const idAlerta = useId();
   const idDicaTags = useId();
   const idDicaDono = useId();
+  const idDicaCozinhas = useId();
+  const idDicaFaixa = useId();
   const editando = Boolean(edicao);
   const soNota = f.tipoRegistro === "memoria" && f.soNota;
   const ok = soNota || (f.titulo.trim() !== "" && (f.tipoRegistro !== "texto" || f.corpo.trim() !== ""));
@@ -63,6 +77,8 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
     dataMexida.current = true;
     set("data", dia);
   });
+
+  const mudarVisita = (patch: Partial<FormVisita>) => setF((x) => (x.visita ? { ...x, visita: { ...x.visita, ...patch } } : x));
 
   const titulo = soNota ? "Minha nota" : editando ? "Editar" : "Registrar";
   const rotuloEnviar = fotos.envio
@@ -81,7 +97,9 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
               ? f.status === "publicado"
                 ? "Publicar texto"
                 : "Guardar rascunho"
-              : "Guardar desejo";
+              : f.tipoRegistro === "restaurante"
+                ? "Guardar restaurante"
+                : "Guardar desejo";
 
   const enviarMemoria = () =>
     iniciar(async () => {
@@ -147,6 +165,35 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
       }
     });
 
+  const enviarRestaurante = () =>
+    iniciar(async () => {
+      setErro(null);
+      // Visitado: as fotos vão junto com a visita (como numa peça).
+      let visita: Parameters<typeof salvarRestaurante>[0]["visita"];
+      if (f.visita) {
+        const envio = await fotos.enviar();
+        if (!envio.ok) {
+          setErro({ texto: envio.erro, campo: "fotos" });
+          return;
+        }
+        visita = { ...f.visita, fotos: envio.fotos };
+        fotos.registrarGravacao("incerto");
+      }
+      let r: Awaited<ReturnType<typeof salvarRestaurante>>;
+      try {
+        r = await salvarRestaurante({
+          id: f.id, nome: f.titulo, onde: f.onde, link: f.link, cozinhas: f.cozinhas, porQue: f.porQue,
+          faixaPreco: f.faixaPreco, aceitaVr: f.aceitaVr, visita,
+        });
+      } catch {
+        setErro({ texto: "Não foi possível guardar agora. Confira a conexão e tente de novo.", campo: null });
+        return;
+      }
+      if (f.visita) fotos.registrarGravacao(r.ok ? "gravou" : "falhou");
+      if (r.ok) concluirRestaurante(r);
+      else setErro({ texto: r.erro, campo: r.campo === "nome" ? "titulo" : r.campo });
+    });
+
   return (
     <Gaveta
       aoFechar={fechar}
@@ -156,6 +203,7 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
         if (!ok || guardando) return;
         if (f.tipoRegistro === "memoria") enviarMemoria();
         else if (f.tipoRegistro === "texto") enviarEscrito();
+        else if (f.tipoRegistro === "restaurante") enviarRestaurante();
         else enviarDesejo();
       }}
     >
@@ -167,7 +215,11 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
           Fechar
         </button>
       </div>
-      {!editando && <Segmentado rotulo="Tipo de registro" opcoes={TIPOS_REGISTRO} valor={f.tipoRegistro} aoMudar={(v) => set("tipoRegistro", v)} />}
+      {!editando && (
+        <div className="seg-tipos">
+          <Segmentado rotulo="Tipo de registro" opcoes={TIPOS_REGISTRO} valor={f.tipoRegistro} aoMudar={(v) => set("tipoRegistro", v)} />
+        </div>
+      )}
 
       {soNota ? (
         // Peça registrada pela outra: cada uma escreve só a própria nota (uma por peça).
@@ -175,7 +227,7 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
           Nota sobre “{f.titulo}”. A peça é dela; a nota é sua.
         </p>
       ) : (
-        <Campo rotulo="Título">
+        <Campo rotulo={f.tipoRegistro === "restaurante" ? "Nome" : "Título"}>
           <input className="in" value={f.titulo} onChange={(e) => set("titulo", e.target.value)} {...invalido("titulo")} />
         </Campo>
       )}
@@ -326,6 +378,76 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
         </div>
       )}
 
+      {f.tipoRegistro === "restaurante" && (
+        // Sempre das duas: sem "de quem". As duas editam; só quem cadastrou apaga.
+        <div>
+          <Campo rotulo="Onde, se souber">
+            <input className="in" value={f.onde} placeholder="ex.: Rua Augusta, São Paulo" onChange={(e) => set("onde", e.target.value)} {...invalido("onde")} />
+          </Campo>
+          <Campo rotulo="Link, se houver">
+            <input
+              className="in"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              value={f.link}
+              placeholder="Maps, Instagram… https://"
+              onChange={(e) => set("link", e.target.value)}
+              {...invalido("link")}
+            />
+          </Campo>
+          <Campo rotulo="Cozinha">
+            <input
+              className="in"
+              value={f.cozinhas}
+              placeholder="ex.: japonesa, ramen"
+              autoComplete="off"
+              aria-describedby={idDicaCozinhas}
+              onChange={(e) => set("cozinhas", e.target.value)}
+              {...invalido("cozinhas")}
+            />
+          </Campo>
+          <p id={idDicaCozinhas} className="mono text-soft dica-data">
+            separe por vírgula.
+          </p>
+          <Campo rotulo="Por quê, ou quem indicou">
+            <textarea className="in" value={f.porQue} placeholder="ex.: a Ju disse que o gyoza é o melhor da vida." onChange={(e) => set("porQue", e.target.value)} {...invalido("porQue")} />
+          </Campo>
+          <Campo rotulo="Faixa de preço">
+            <select className="in" value={f.faixaPreco} onChange={(e) => set("faixaPreco", e.target.value)} aria-describedby={idDicaFaixa}>
+              {OPCOES_FAIXA.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <p id={idDicaFaixa} className="mono text-soft dica-data">
+            só para saber; não entra na nota.
+          </p>
+          <div className="campo-status">
+            <span className="lbl">Vale-refeição</span>
+            <Segmentado rotulo="Aceita vale-refeição?" opcoes={OPCOES_VR} valor={f.aceitaVr as (typeof OPCOES_VR)[number]["valor"]} aoMudar={(v) => set("aceitaVr", v)} />
+          </div>
+
+          {f.visita && (
+            // Restaurante visitado: a visita vem junto (data, voltaríamos, fotos e a minha avaliação).
+            <fieldset className="musica-campos">
+              <legend className="grp">a visita</legend>
+              <CamposVisita
+                v={f.visita}
+                mudar={mudarVisita}
+                hoje={hoje}
+                sugestaoData={fotos.sugestaoData}
+                aoMexerNaData={() => (dataMexida.current = true)}
+                invalido={(c) => invalido(c)}
+              />
+              <CampoFotos fotos={fotos} gradiente={GRADIENTE_PREVIA} invalido={invalido("fotos")} contexto="restaurante" />
+            </fieldset>
+          )}
+        </div>
+      )}
+
       <p id={idAlerta} className="alerta" role="alert" hidden={!erro}>
         {erro?.texto}
       </p>
@@ -379,6 +501,18 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
             rotuloLink="Apagar desejo"
             pergunta={`Apagar “${f.titulo}” dos Desejos? Ele sai da lista para as duas, e o nº ${f.tombo ?? ""} não volta a ser usado.`}
             apagar={() => apagarDesejo(f.id ?? "")}
+            aviso={(r) => `${r.tombo} apagado`}
+            ocupada={guardando}
+          />
+        ))}
+      {editando && f.tipoRegistro === "restaurante" && f.id &&
+        (f.restauranteDaOutra ? (
+          <p className="mono text-soft apagar">só quem cadastrou apaga este restaurante.</p>
+        ) : (
+          <Apagar
+            rotuloLink="Apagar restaurante"
+            pergunta={`Apagar “${f.titulo}” de “À mesa”? As fotos e as avaliações das duas saem junto, e o nº ${f.tombo ?? ""} não volta a ser usado. Peças levadas ao Acervo continuam lá.`}
+            apagar={() => apagarRestaurante(f.id ?? "")}
             aviso={(r) => `${r.tombo} apagado`}
             ocupada={guardando}
           />

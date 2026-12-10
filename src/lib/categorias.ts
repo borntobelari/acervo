@@ -1,4 +1,4 @@
-import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Gradiente, TecnicaFoto, TipoEscrito, Voz } from "./tipos";
+import type { Autora, Avaliacao, CategoriaDesejo, CategoriaMemoria, Desejo, Gradiente, TecnicaFoto, TipoEscrito, Voltaria, Voz } from "./tipos";
 
 export const CATEGORIAS_MEMORIA: readonly { valor: CategoriaMemoria; rotulo: string }[] = [
   { valor: "show", rotulo: "Show" },
@@ -70,6 +70,55 @@ export const OPCOES_TECNICA: readonly { valor: TecnicaFoto; rotulo: string }[] =
 /** "Celular, luz de palco, tremida (com carinho)" */
 export const descreverTecnica = (f: { tecnica: TecnicaFoto; tecnicaObs: string | null }) =>
   [TECNICAS_FOTO[f.tecnica], f.tecnicaObs].filter(Boolean).join(", ");
+
+// ---------------------------------------------------------------------------
+// À mesa (restaurantes)
+// ---------------------------------------------------------------------------
+
+/** "$" a "$$$$"; null = não sabemos. */
+export const cifroes = (faixa: number | null) => (faixa ? "$".repeat(faixa) : null);
+
+export const OPCOES_FAIXA: readonly { valor: string; rotulo: string }[] = [
+  { valor: "", rotulo: "não sabemos" },
+  { valor: "1", rotulo: "$, em conta" },
+  { valor: "2", rotulo: "$$, médio" },
+  { valor: "3", rotulo: "$$$, caro" },
+  { valor: "4", rotulo: "$$$$, ocasião especial" },
+];
+
+/** "aceita VR" / "não aceita VR" / null (não sabemos: não aparece no cartão). */
+export const rotuloVr = (v: boolean | null) => (v === null ? null : v ? "aceita VR" : "não aceita VR");
+
+export const OPCOES_VOLTARIA: readonly { valor: Voltaria; rotulo: string }[] = [
+  { valor: "sim", rotulo: "Sim" },
+  { valor: "talvez", rotulo: "Talvez" },
+  { valor: "nao", rotulo: "Não" },
+];
+
+/** "voltaríamos" / "talvez voltássemos" / "não voltaríamos" */
+export const rotuloVoltaria = (v: Voltaria) => (v === "sim" ? "voltaríamos" : v === "talvez" ? "talvez voltássemos" : "não voltaríamos");
+
+/** Categorias da avaliação (1 a 5 cada); a nota geral é a média delas. */
+export const CRITERIOS_AVALIACAO = [
+  { chave: "ambiente", rotulo: "Ambiente" },
+  { chave: "comida", rotulo: "Comida" },
+  { chave: "custoBeneficio", rotulo: "Custo-benefício" },
+] as const satisfies readonly { chave: keyof Avaliacao; rotulo: string }[];
+
+/** Média das três categorias de uma avaliação. */
+export const mediaAvaliacao = (a: Pick<Avaliacao, "ambiente" | "comida" | "custoBeneficio">) => (a.ambiente + a.comida + a.custoBeneficio) / 3;
+
+/** Nota geral: média de cada autora e depois entre as que avaliaram (só uma: vale a dela). */
+export function notaGeral(avaliacoes: readonly Avaliacao[]): number | null {
+  if (avaliacoes.length === 0) return null;
+  return avaliacoes.reduce((s, a) => s + mediaAvaliacao(a), 0) / avaliacoes.length;
+}
+
+/** 4.333 → "4,3" (uma casa, vírgula). */
+export const formatarNota = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
+
+/** "minha" / "dela" (voz de uma avaliação). */
+export const vozAvaliacao = (a: Autora) => (a === "eu" ? "minha" : "dela");
 
 /** Pares de gradiente dos placeholders (seção 1.2). */
 export const GRADIENTES: readonly Gradiente[] = [

@@ -63,6 +63,8 @@ export interface Memoria {
   musica: Musica | null;
   criadoPor: Voz;
   desejoOrigemId: string | null;
+  /** Peça levada de um restaurante de "À mesa" (opcional). */
+  restauranteOrigemId: string | null;
   /** Placeholder em gradiente pastel enquanto não há foto (ou enquanto ela carrega). */
   gradiente: Gradiente;
   /** URL assinada (curta duração) da foto de capa. */
@@ -112,4 +114,47 @@ export interface Desejo {
   status: StatusDesejo;
   /** Quem cadastrou: só ela edita e apaga (o RLS garante). */
   criadoPor: Autora;
+}
+
+export type StatusRestaurante = "a_provar" | "visitado";
+/** "Voltaríamos?" */
+export type Voltaria = "sim" | "talvez" | "nao";
+
+/** Avaliação de uma autora (uma por restaurante); notas de 1 a 5. */
+export interface Avaliacao {
+  autora: Autora;
+  ambiente: number;
+  comida: number;
+  custoBeneficio: number;
+  pratoPreferido: string | null;
+  nota: string | null;
+}
+
+/** Restaurante da sala "À mesa" (sempre das duas). */
+export interface Restaurante {
+  id: string;
+  tombo: string;
+  nome: string;
+  onde: string | null;
+  /** Maps, Instagram... (só http/https). */
+  link: string | null;
+  /** Tipo de cozinha, em etiquetas livres. */
+  cozinhas: string[];
+  porQue: string | null;
+  /** 1 a 4 ($ a $$$$); null = não sabemos. */
+  faixaPreco: number | null;
+  /** null = não sabemos. */
+  aceitaVr: boolean | null;
+  status: StatusRestaurante;
+  /** Dia da visita (ISO yyyy-mm-dd). */
+  visitadoEm: string | null;
+  voltariamos: Voltaria | null;
+  /** Quem cadastrou: só ela apaga. As duas editam. */
+  criadoPor: Autora;
+  avaliacoes: Avaliacao[];
+  /** Média das categorias de cada autora e depois entre as que avaliaram; null sem avaliação. */
+  notaGeral: number | null;
+  /** Mesmo formato das fotos das peças (reaproveita o campo de fotos). */
+  fotos: FotoMemoria[];
+  gradiente: Gradiente;
 }
