@@ -52,7 +52,7 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
         if (ok) salvar(f);
       }}
     >
-      <div className="flex justify-between items-center">
+      <div className="sheet-topo flex justify-between items-center">
         <h2 className="disp" style={{ fontSize: 34 }}>
           {editando ? "Editar" : "Registrar"}
         </h2>

@@ -197,6 +197,21 @@
   }
   .sheet:focus { outline: none; }
   .sheet-cheia { height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  /*
+    Barra de ações da gaveta (ficha x de N, editar, fechar...) fixa no topo ao rolar.
+    Margens negativas + padding equivalente: a posição sem rolagem é a mesma do protótipo,
+    e o vidro cobre a faixa inteira da gaveta quando fixada.
+  */
+  .sheet-topo {
+    position: sticky; top: -18px; z-index: 3;
+    margin: -18px -22px -1px; padding: 18px 22px 0;
+    background: var(--glass); backdrop-filter: blur(18px) saturate(1.2);
+    border-bottom: 1px solid transparent;
+  }
+  /* Filete só depois que o conteúdo começa a passar por baixo (animação ligada à rolagem). */
+  @supports (animation-timeline: scroll()) {
+    .sheet-topo { animation: topo-filete linear both; animation-timeline: scroll(nearest); animation-range: 0 24px; }
+  }
 
   /* ficha técnica */
   dl > div { display: grid; grid-template-columns: 110px 1fr; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -352,6 +367,7 @@
 @keyframes fi { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 @keyframes sl { from { transform: translateX(32px); opacity: 0; } }
+@keyframes topo-filete { to { border-bottom-color: var(--line); } }
 @keyframes st { from { transform: rotate(-35deg) scale(2); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {

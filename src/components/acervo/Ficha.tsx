@@ -30,7 +30,7 @@ export function Ficha({ id, sorteada }: { id: string; sorteada: boolean }) {
 
   return (
     <Gaveta aoFechar={fechar} rotulo={m.titulo}>
-      <div className="flex justify-between items-center">
+      <div className="sheet-topo flex justify-between items-center">
         <span className="mono text-soft">
           ficha {i + 1} de {ordem.length}
         </span>

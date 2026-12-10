@@ -14,7 +14,7 @@ export function Leitura({ id }: { id: string }) {
 
   return (
     <Gaveta aoFechar={fechar} rotulo={o.titulo} cheia>
-      <div className="flex justify-between items-center">
+      <div className="sheet-topo flex justify-between items-center">
         <span className="flex">
           <button type="button" className="mono px-3" aria-label="Diminuir letra" onClick={() => setTamanhoLeitura(Math.max(16, z - 2))}>
             A-
