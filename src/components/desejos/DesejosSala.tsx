@@ -6,7 +6,7 @@ import { Chips } from "@/components/ui/Chips";
 import { Carregando, ErroCarregar } from "@/components/ui/Estados";
 import { IconeLapis } from "@/components/ui/IconeLapis";
 import { caminhoFicha, useAcervo, useDesejos, useMemorias } from "@/lib/acervo-store";
-import { rotuloCategoriaDesejo, rotuloDono } from "@/lib/categorias";
+import { podeEditarDesejo, rotuloCategoriaDesejo, rotuloDono } from "@/lib/categorias";
 import type { CategoriaDesejo, Desejo } from "@/lib/tipos";
 import Link from "next/link";
 import { Suspense, useState } from "react";
@@ -117,8 +117,8 @@ function LinhaDesejo({ w }: { w: Desejo }) {
           {rotuloDono(w.dono)}
           {w.tags.length ? ", " + w.tags.join(", ") : ""}
         </span>
-        {/* Só quem cadastrou edita (o RLS garante no banco). */}
-        {w.criadoPor === "eu" && (
+        {/* Quem cadastrou edita; se for das duas, as duas editam (o RLS garante no banco). */}
+        {podeEditarDesejo(w) && (
           <button type="button" className="px-2 align-middle" aria-label={`Editar desejo: ${w.titulo}`} title="Editar" onClick={() => editarDesejo(w)}>
             <IconeLapis />
           </button>

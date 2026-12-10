@@ -173,7 +173,7 @@ No protótipo o passo 2 foi simplificado: a memória é criada de uma vez com a 
 
 - **Registrar** abre uma folha/gaveta com seletor em pílula **Memória | Texto | Desejo**.
 - Memória: foto(s)*, título*, data*, categoria*, nota. Texto: título*, tipo*, corpo*, autora. Desejo: título*, de quem* (Meu, Dela, Das duas), categoria* (Experiência, show ou lugar / Presente ou objeto).
-- **Edição:** ícone de lápis na ficha da peça, na leitura de um texto e em cada desejo. Abre o mesmo formulário preenchido ("Editar" / "Salvar alterações"). **Quem postou edita e apaga o que é seu** (regra garantida no banco, ver seção 3). A outra pessoa só pode adicionar sua própria nota nas peças.
+- **Edição:** ícone de lápis na ficha da peça, na leitura de um texto e em cada desejo. Abre o mesmo formulário preenchido ("Editar" / "Salvar alterações"). **Quem postou edita e apaga o que é seu** (regra garantida no banco, ver seção 3). A outra pessoa só pode adicionar sua própria nota nas peças. Exceção: desejo **das duas** as duas editam; só quem cadastrou muda o "de quem" e apaga.
 
 ---
 
@@ -285,7 +285,7 @@ create unique index on memoria_fotos (memoria_id) where capa;
 Row Level Security (ligar em todas as tabelas):
 
 - **Leitura:** qualquer usuária autenticada lê tudo, exceto `escritos` em rascunho (`status = 'publicado' or autora_id = auth.uid()`).
-- **Escrita:** inserir só com `criado_por = auth.uid()` (ou `autora_id`). **Atualizar e apagar só o que é seu.**
+- **Escrita:** inserir só com `criado_por = auth.uid()` (ou `autora_id`). **Atualizar e apagar só o que é seu.** Desejos das duas (`dono_id` nulo): as duas atualizam, desde que continuem das duas; apagar segue só com quem cadastrou.
 - **Notas:** cada uma insere e edita só a própria nota, mesmo em peça postada pela outra.
 - **"Vivemos isso!":** função `security definer` (`marcar_vivido(desejo_id, data, nota, fotos)`) que cria a memória e atualiza o desejo numa transação. Qualquer uma das duas pode chamá-la.
 - Só existem **duas contas**: cadastre as duas no painel e **desative o cadastro público**.

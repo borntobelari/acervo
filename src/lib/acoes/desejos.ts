@@ -54,9 +54,10 @@ const esquemaDesejo = z.object({
 const falhaDesejo = (erro: string, campo: CampoDesejo | null = null): ResultadoDesejo => ({ ok: false, erro, campo });
 
 /**
- * Cadastrar ou editar um desejo. Quem cadastrou edita (o RLS garante; aqui só
- * traduzimos o resultado em mensagens). "De quem" é relativo a quem está logada:
- * "dela" aponta para a outra conta, "das duas" fica sem dono.
+ * Cadastrar ou editar um desejo. "De quem" é relativo a quem está logada: "dela" aponta
+ * para a outra conta, "das duas" fica sem dono.
+ * Quem edita: "meu"/"dela", só quem cadastrou; "das duas", as duas, mas só quem cadastrou
+ * muda o "de quem" (o RLS garante as duas regras; aqui só traduzimos em mensagens).
  */
 export async function salvarDesejo(entrada: EntradaDesejo): Promise<ResultadoDesejo> {
   const perfil = await exigirPerfil();
@@ -68,25 +69,35 @@ export async function salvarDesejo(entrada: EntradaDesejo): Promise<ResultadoDes
   const { id, titulo, dono, categoria, tags, porQue, onde } = dados.data;
   const supabase = await criarClienteServidor();
 
-  let donoId: string | null = null;
-  if (dono === "eu") donoId = perfil.id;
-  else if (dono === "ela") {
+  const resolverDono = async (): Promise<{ ok: true; donoId: string | null } | { ok: false; falha: ResultadoDesejo }> => {
+    if (dono === "duas") return { ok: true, donoId: null };
+    if (dono === "eu") return { ok: true, donoId: perfil.id };
     const { data: outra, error } = await supabase.from("perfis").select("id").neq("id", perfil.id).limit(1).maybeSingle();
-    if (error) return falhaDesejo(ERRO_CONEXAO);
-    if (!outra) return falhaDesejo("A outra conta ainda não existe. Escolha “Meu” ou “Das duas”.");
-    donoId = outra.id;
-  }
+    if (error) return { ok: false, falha: falhaDesejo(ERRO_CONEXAO) };
+    if (!outra) return { ok: false, falha: falhaDesejo("A outra conta ainda não existe. Escolha “Meu” ou “Das duas”.") };
+    return { ok: true, donoId: outra.id };
+  };
 
-  const campos = { titulo, dono_id: donoId, categoria, tags, por_que: porQue || null, onde: onde || null };
+  const campos = { titulo, categoria, tags, por_que: porQue || null, onde: onde || null };
 
   if (id) {
-    // Lê antes para separar "sumiu" de "é dela".
-    const { data: atual, error: erroLeitura } = await supabase.from("desejos").select("criado_por").eq("id", id).maybeSingle();
+    // Lê antes para separar "sumiu" de "não é seu" e saber se é das duas.
+    const { data: atual, error: erroLeitura } = await supabase.from("desejos").select("criado_por, dono_id").eq("id", id).maybeSingle();
     if (erroLeitura) return falhaDesejo(ERRO_CONEXAO);
     if (!atual) return falhaDesejo("Este desejo não está mais na lista.");
-    if (atual.criado_por !== perfil.id) return falhaDesejo("Só quem cadastrou o desejo pode editá-lo.");
 
-    const { data: salvo, error } = await supabase.from("desejos").update(campos).eq("id", id).select("tombo").maybeSingle();
+    const cadastrou = atual.criado_por === perfil.id;
+    if (!cadastrou && atual.dono_id !== null) return falhaDesejo("Só quem cadastrou o desejo pode editá-lo.");
+
+    // Quem não cadastrou edita o desejo das duas, mas ele continua das duas.
+    let mudancas: typeof campos & { dono_id?: string | null } = campos;
+    if (cadastrou) {
+      const r = await resolverDono();
+      if (!r.ok) return r.falha;
+      mudancas = { ...campos, dono_id: r.donoId };
+    }
+
+    const { data: salvo, error } = await supabase.from("desejos").update(mudancas).eq("id", id).select("tombo").maybeSingle();
     if (error) return falhaDesejo(ERRO_CONEXAO);
     if (!salvo) return falhaDesejo("Só quem cadastrou o desejo pode editá-lo.");
 
@@ -94,9 +105,12 @@ export async function salvarDesejo(entrada: EntradaDesejo): Promise<ResultadoDes
     return { ok: true, tombo: salvo.tombo, nova: false, aviso: "Alterações salvas" };
   }
 
+  const r = await resolverDono();
+  if (!r.ok) return r.falha;
+
   const { data: criado, error } = await supabase
     .from("desejos")
-    .insert({ ...campos, criado_por: perfil.id })
+    .insert({ ...campos, dono_id: r.donoId, criado_por: perfil.id })
     .select("tombo")
     .single();
   if (error || !criado) return falhaDesejo(ERRO_CONEXAO);

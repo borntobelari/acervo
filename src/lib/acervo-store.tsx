@@ -56,6 +56,8 @@ export interface FormRegistro {
   onde: string;
   /** Desejo já vivido: não se apaga (quem desfaz é a peça). */
   vivido?: boolean;
+  /** Edição de desejo cadastrado pela outra (só se for das duas): não muda o "de quem" nem apaga. */
+  desejoDaOutra?: boolean;
 }
 
 /**
@@ -253,7 +255,7 @@ function useAcervoEstado(memorias: Promise<Memoria[]>, escritos: Promise<Escrito
     [abrirPainel],
   );
 
-  /** Lápis do desejo (só aparece para quem cadastrou; o RLS garante no banco). */
+  /** Lápis do desejo: quem cadastrou, ou as duas se for "das duas" (o RLS garante no banco). */
   const editarDesejo = useCallback(
     (d: Desejo) => {
       abrirPainel({
@@ -261,6 +263,7 @@ function useAcervoEstado(memorias: Promise<Memoria[]>, escritos: Promise<Escrito
         edicao: {
           tipoRegistro: "desejo", id: d.id, tombo: d.tombo, titulo: d.titulo, dono: d.dono ?? "duas", categoriaDesejo: d.categoria,
           tags: d.tags.join(", "), porQue: d.porQue ?? "", onde: d.onde ?? "", vivido: d.status === "vivido",
+          desejoDaOutra: d.criadoPor !== "eu",
         },
       });
     },

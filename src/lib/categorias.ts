@@ -44,6 +44,12 @@ export const contarLinhas = (corpo: string) => {
   const n = corpo.split("\n").filter((l) => l.trim()).length;
   return n === 1 ? "1 linha" : `${n} linhas`;
 };
+/**
+ * Quem edita um desejo: "meu"/"dela", só quem cadastrou; "das duas", as duas.
+ * Apagar continua só com quem cadastrou. Espelho da política do banco (RLS).
+ */
+export const podeEditarDesejo = (d: Pick<Desejo, "criadoPor" | "dono">) => d.criadoPor === "eu" || d.dono === null;
+
 /** "meu" / "dela" / "das duas" */
 export const rotuloDono = (d: Autora | null) => (d === "eu" ? "meu" : d === "ela" ? "dela" : "das duas");
 

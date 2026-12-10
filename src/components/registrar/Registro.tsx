@@ -48,6 +48,7 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
   const [guardando, iniciar] = useTransition();
   const idAlerta = useId();
   const idDicaTags = useId();
+  const idDicaDono = useId();
   const editando = Boolean(edicao);
   const soNota = f.tipoRegistro === "memoria" && f.soNota;
   const ok = soNota || (f.titulo.trim() !== "" && (f.tipoRegistro !== "texto" || f.corpo.trim() !== ""));
@@ -275,13 +276,25 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
 
       {f.tipoRegistro === "desejo" && (
         <div>
-          <Campo rotulo="De quem">
-            <select className="in" value={f.dono} onChange={(e) => set("dono", e.target.value as FormRegistro["dono"])}>
-              <option value="eu">Meu</option>
-              <option value="ela">Dela</option>
-              <option value="duas">Das duas</option>
-            </select>
-          </Campo>
+          {f.desejoDaOutra ? (
+            // Desejo das duas cadastrado pela outra: as duas editam, mas ele continua das duas.
+            <>
+              <Campo rotulo="De quem">
+                <input className="in" value="Das duas" readOnly aria-describedby={idDicaDono} />
+              </Campo>
+              <p id={idDicaDono} className="mono text-soft dica-data">
+                só quem cadastrou muda de quem é.
+              </p>
+            </>
+          ) : (
+            <Campo rotulo="De quem">
+              <select className="in" value={f.dono} onChange={(e) => set("dono", e.target.value as FormRegistro["dono"])}>
+                <option value="eu">Meu</option>
+                <option value="ela">Dela</option>
+                <option value="duas">Das duas</option>
+              </select>
+            </Campo>
+          )}
           <Campo rotulo="Categoria">
             <select className="in" value={f.categoriaDesejo} onChange={(e) => set("categoriaDesejo", e.target.value as FormRegistro["categoriaDesejo"])}>
               <option value="experiencia">Experiência, show ou lugar</option>
@@ -358,6 +371,9 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
         (f.vivido ? (
           // Desejo vivido não se apaga (o banco também barra): quem desfaz é a peça.
           <p className="mono text-soft apagar">já vivido: para desfazer, apague a peça no Acervo; o desejo volta para a lista.</p>
+        ) : f.desejoDaOutra ? (
+          // Desejo das duas: as duas editam, mas só quem cadastrou apaga (o RLS garante).
+          <p className="mono text-soft apagar">só quem cadastrou apaga este desejo.</p>
         ) : (
           <Apagar
             rotuloLink="Apagar desejo"
@@ -379,7 +395,7 @@ function TituloDesejo({ id }: { id: string }) {
 
 /**
  * "Apagar peça" / "Apagar texto" / "Apagar desejo": link discreto no fim do formulário de edição (só para
- * quem postou). A confirmação acontece dentro da gaveta (sem confirm()); o foco vai para
+ * quem postou, também nos desejos das duas). A confirmação acontece dentro da gaveta (sem confirm()); o foco vai para
  * "Manter". Ao apagar, o painel fecha e o aviso diz o tombo (que não é reaproveitado).
  */
 function Apagar({
