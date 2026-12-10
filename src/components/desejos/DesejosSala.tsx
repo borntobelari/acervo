@@ -27,11 +27,11 @@ const CATEGORIAS: readonly { valor: FiltroCategoria; rotulo: string }[] = [
 
 /** "ver peça": a memória gerada é derivada de memorias.desejo_origem_id (sem chave circular). */
 function VerPeca({ desejoId }: { desejoId: string }) {
-  const { aoAbrirFichaPorLink } = useAcervo();
+  const { aoAbrirRotaPorLink } = useAcervo();
   const peca = useMemorias().find((m) => m.desejoOrigemId === desejoId);
   if (!peca) return null;
   return (
-    <Link href={caminhoFicha(peca.tombo)} scroll={false} onNavigate={aoAbrirFichaPorLink} className="mono ver-peca">
+    <Link href={caminhoFicha(peca.tombo)} scroll={false} onNavigate={aoAbrirRotaPorLink} className="mono ver-peca">
       ver peça
     </Link>
   );

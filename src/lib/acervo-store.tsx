@@ -5,16 +5,17 @@
   - Memórias: vêm do Supabase (promessa criada no layout, lida com use() dentro de <Suspense>).
     Mutações por server actions (src/lib/acoes/memorias.ts), que chamam updateTag e
     fazem o layout entregar uma promessa nova.
-  - Ficha: é rota (/acervo/AC-2026.004), interceptada no slot @gaveta. Aqui ficam só os
-    atalhos de navegação (abrir, fechar, sortear) e quem está aberta.
-  - Escritos e Desejos: ainda em memória com dados fictícios (Fases 5 e 6).
+  - Escritos: do Supabase, do mesmo jeito (src/lib/dados/escritos.ts, src/lib/acoes/escritos.ts).
+  - Ficha (/acervo/AC-2026.004) e leitura (/escritos/ES-2026.001): são rotas, interceptadas
+    no slot @gaveta. Aqui ficam só os atalhos de navegação (abrir, fechar, sortear) e quem
+    está aberta.
+  - Desejos: ainda em memória com dados fictícios (Fase 6).
 */
 import { useRouter } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { DESEJOS_EXEMPLO, ESCRITOS_EXEMPLO } from "./dados-exemplo";
-import { hojeISO } from "./datas";
+import { DESEJOS_EXEMPLO } from "./dados-exemplo";
 import { proximoTombo } from "./tombo";
-import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Escrito, FotoMemoria, Memoria, TipoEscrito } from "./tipos";
+import type { Autora, CategoriaDesejo, CategoriaMemoria, Desejo, Escrito, FotoMemoria, Memoria, StatusEscrito, TipoEscrito } from "./tipos";
 
 export type TipoRegistro = "memoria" | "texto" | "desejo";
 
@@ -39,16 +40,19 @@ export interface FormRegistro {
   musicaTitulo: string;
   musicaArtista: string;
   musicaUrl: string;
-  // texto
+  // texto (a autora é sempre quem está logada)
   tipo: TipoEscrito;
-  autora: Autora;
+  status: StatusEscrito;
+  epigrafe: string;
+  dataEscrita: string;
   corpo: string;
   // desejo
   dono: Autora | "duas";
   categoriaDesejo: CategoriaDesejo;
 }
 
-export type Painel = { tipo: "leitura"; id: string } | { tipo: "registro"; edicao: Partial<FormRegistro> | null };
+/** Painel da casca: o formulário de Registrar/editar (ficha e leitura são rotas). */
+export type Painel = { tipo: "registro"; edicao: Partial<FormRegistro> | null; inicial?: TipoRegistro };
 
 interface Aviso {
   id: number;
@@ -57,25 +61,31 @@ interface Aviso {
 
 /** URL da ficha de uma peça (compartilhável). */
 export const caminhoFicha = (tombo: string) => `/acervo/${encodeURIComponent(tombo)}`;
+/** URL da leitura de um texto (compartilhável; rascunhos só abrem para a autora). */
+export const caminhoLeitura = (tombo: string) => `/escritos/${encodeURIComponent(tombo)}`;
 
 /** Memórias da mais recente para a mais antiga (ordem estável: empates mantêm a ordem do banco). */
 export const ordenarPorData = (ms: readonly Memoria[]) => [...ms].sort((a, b) => b.data.localeCompare(a.data));
 
-function useAcervoEstado(memorias: Promise<Memoria[]>) {
+/** Tamanho da letra na leitura de Escritos: de 16 a 26px, passo 2, padrão 19. */
+export const LETRA_LEITURA = { min: 16, max: 26, passo: 2, padrao: 19 } as const;
+
+function useAcervoEstado(memorias: Promise<Memoria[]>, escritos: Promise<Escrito[]>) {
   const router = useRouter();
-  const [escritos, setEscritos] = useState<Escrito[]>(ESCRITOS_EXEMPLO);
   const [desejos, setDesejos] = useState<Desejo[]>(DESEJOS_EXEMPLO);
   const [painel, setPainel] = useState<Painel | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  const [tamanhoLeitura, setTamanhoLeitura] = useState(19);
+  const [tamanhoLeitura, setTamanhoLeitura] = useState<number>(LETRA_LEITURA.padrao);
   /** Tombo da ficha aberta (a própria ficha se registra ao montar). */
   const [fichaAberta, setFichaAberta] = useState<string | null>(null);
+  /** Tombo do texto em leitura (a própria leitura se registra ao montar). */
+  const [leituraAberta, setLeituraAberta] = useState<string | null>(null);
   /** Tombo da ficha aberta pela Lembrança aleatória (mostra "Sortear outra"). */
   const [sorteada, setSorteada] = useState<string | null>(null);
   /** Gavetas/folhas abertas: no desktop a área principal abre espaço para elas. */
   const [gavetas, setGavetas] = useState(0);
-  /** A ficha foi aberta navegando dentro do app? Então "Fechar" volta no histórico. */
-  const fichaNoApp = useRef(false);
+  /** A ficha ou a leitura foi aberta navegando dentro do app? Então "Fechar" volta no histórico. */
+  const rotaNoApp = useRef(false);
 
   useEffect(() => {
     if (!aviso) return;
@@ -96,50 +106,65 @@ function useAcervoEstado(memorias: Promise<Memoria[]>) {
     return () => setFichaAberta((t) => (t === tombo ? null : t));
   }, []);
 
-  /** Para os <Link> que levam à ficha: fecha outros painéis e lembra que a ficha veio do app. */
-  const aoAbrirFichaPorLink = useCallback(() => {
-    fichaNoApp.current = true;
+  const registrarLeitura = useCallback((tombo: string) => {
+    setLeituraAberta(tombo);
+    return () => setLeituraAberta((t) => (t === tombo ? null : t));
+  }, []);
+
+  /** Para os <Link> que levam à ficha ou à leitura: fecha outros painéis e lembra que a rota veio do app. */
+  const aoAbrirRotaPorLink = useCallback(() => {
+    rotaNoApp.current = true;
     setPainel(null);
     setSorteada(null);
   }, []);
 
-  /** Abre (ou troca) a ficha. Entre fichas, substitui a entrada do histórico. */
+  /** Abre (ou troca) a ficha. Com outra gaveta de rota aberta, substitui a entrada do histórico. */
   const abrirFicha = useCallback(
     (tombo: string, opcoes?: { sorteada?: boolean }) => {
       setPainel(null);
       setSorteada(opcoes?.sorteada ? tombo : null);
-      if (fichaAberta) {
+      if (fichaAberta || leituraAberta) {
         router.replace(caminhoFicha(tombo), { scroll: false });
       } else {
-        fichaNoApp.current = true;
+        rotaNoApp.current = true;
         router.push(caminhoFicha(tombo), { scroll: false });
       }
     },
-    [fichaAberta, router],
+    [fichaAberta, leituraAberta, router],
   );
 
-  const fecharFicha = useCallback(() => {
-    setSorteada(null);
-    if (fichaNoApp.current) {
-      fichaNoApp.current = false;
-      router.back();
-    } else {
-      // Ficha aberta por link direto: não há para onde voltar dentro do app.
-      router.push("/acervo", { scroll: false });
-    }
-  }, [router]);
+  /** Fecha a ficha ou a leitura: volta no histórico, ou vai para a sala se veio por link direto. */
+  const fecharRota = useCallback(
+    (sala: string) => {
+      setSorteada(null);
+      if (rotaNoApp.current) {
+        rotaNoApp.current = false;
+        router.back();
+      } else {
+        // Aberta por link direto: não há para onde voltar dentro do app.
+        router.push(sala, { scroll: false });
+      }
+    },
+    [router],
+  );
+  const fecharFicha = useCallback(() => fecharRota("/acervo"), [fecharRota]);
+  const fecharLeitura = useCallback(() => fecharRota("/escritos"), [fecharRota]);
 
-  /** Painéis da casca (leitura, registro) não se empilham sobre a ficha. */
+  /** O formulário da casca não se empilha sobre a ficha nem sobre a leitura. */
   const abrirPainel = useCallback(
     (p: Painel) => {
       if (fichaAberta) fecharFicha();
+      else if (leituraAberta) fecharLeitura();
       setPainel(p);
     },
-    [fichaAberta, fecharFicha],
+    [fichaAberta, leituraAberta, fecharFicha, fecharLeitura],
   );
 
-  const abrirLeitura = useCallback((id: string) => abrirPainel({ tipo: "leitura", id }), [abrirPainel]);
-  const abrirRegistro = useCallback(() => abrirPainel({ tipo: "registro", edicao: null }), [abrirPainel]);
+  /** Registrar (+). `tipo` escolhe a aba inicial (ex.: "Escrever um texto" na biblioteca vazia). */
+  const abrirRegistro = useCallback(
+    (tipo?: TipoRegistro) => abrirPainel({ tipo: "registro", edicao: null, ...(tipo && { inicial: tipo }) }),
+    [abrirPainel],
+  );
 
   /** Lembrança aleatória: sorteia uma peça diferente da atual e abre a ficha. */
   const sortear = useCallback(async () => {
@@ -177,29 +202,42 @@ function useAcervoEstado(memorias: Promise<Memoria[]>) {
     [avisar, router],
   );
 
+
+  /** Depois que a server action guardou o texto. Texto novo: a biblioteca aparece por baixo. */
+  const concluirEscrito = useCallback(
+    (r: { nova: boolean; aviso: string }) => {
+      setPainel(null);
+      avisar(r.aviso);
+      if (r.nova) router.push("/escritos");
+    },
+    [avisar, router],
+  );
+
   /**
-   * Depois que a server action apagou a peça. A ficha já fechou quando o formulário
-   * de edição abriu (painéis não se empilham sobre ela); aqui sai o formulário.
+   * Depois que a server action apagou a peça ou o texto. A ficha/leitura já fechou quando
+   * o formulário de edição abriu (painéis não se empilham sobre elas); aqui sai o formulário.
    */
   const concluirApagar = useCallback(
-    (tombo: string) => {
+    (texto: string) => {
       setPainel(null);
       setSorteada(null);
-      avisar(`${tombo} apagada`);
+      avisar(texto);
     },
     [avisar],
   );
 
+  /** Lápis da leitura (só aparece para a autora; o RLS garante no banco). */
   const editarEscrito = useCallback(
-    (id: string) => {
-      const e = escritos.find((x) => x.id === id);
-      if (!e) return;
+    (e: Escrito) => {
       abrirPainel({
         tipo: "registro",
-        edicao: { tipoRegistro: "texto", id, titulo: e.titulo, tipo: e.tipo, autora: e.autora, corpo: e.corpo },
+        edicao: {
+          tipoRegistro: "texto", id: e.id, tombo: e.tombo, titulo: e.titulo, tipo: e.tipo, status: e.status,
+          epigrafe: e.epigrafe ?? "", dataEscrita: e.dataEscrita, corpo: e.corpo,
+        },
       });
     },
-    [abrirPainel, escritos],
+    [abrirPainel],
   );
 
   const editarDesejo = useCallback(
@@ -214,43 +252,27 @@ function useAcervoEstado(memorias: Promise<Memoria[]>) {
     [abrirPainel, desejos],
   );
 
-  /** Textos e desejos (ainda em memória). Memórias vão por salvarMemoria (server action). */
+  /** Desejos (ainda em memória, Fase 6). Memórias e textos vão por server actions. */
   const salvar = useCallback(
     (f: FormRegistro) => {
+      if (f.tipoRegistro !== "desejo") return;
       if (f.id) {
-        if (f.tipoRegistro === "texto")
-          setEscritos((es) => es.map((x) => (x.id === f.id ? { ...x, titulo: f.titulo, tipo: f.tipo, autora: f.autora, corpo: f.corpo } : x)));
-        if (f.tipoRegistro === "desejo")
-          setDesejos((ds) =>
-            ds.map((x) => (x.id === f.id ? { ...x, titulo: f.titulo, dono: f.dono === "duas" ? null : f.dono, categoria: f.categoriaDesejo } : x)),
-          );
+        setDesejos((ds) =>
+          ds.map((x) => (x.id === f.id ? { ...x, titulo: f.titulo, dono: f.dono === "duas" ? null : f.dono, categoria: f.categoriaDesejo } : x)),
+        );
         setPainel(null);
         avisar("Alterações salvas");
         return;
       }
-
-      if (f.tipoRegistro === "texto") {
-        setEscritos((es) => [
-          ...es,
-          {
-            id: crypto.randomUUID(), tombo: proximoTombo("ES", es.map((x) => x.tombo)), titulo: f.titulo, tipo: f.tipo,
-            autora: f.autora, dataEscrita: hojeISO(), epigrafe: null, corpo: f.corpo,
-          },
-        ]);
-        router.push("/escritos");
-        avisar("Texto guardado");
-      }
-      if (f.tipoRegistro === "desejo") {
-        setDesejos((ds) => [
-          ...ds,
-          {
-            id: crypto.randomUUID(), tombo: proximoTombo("DE", ds.map((x) => x.tombo)), titulo: f.titulo,
-            dono: f.dono === "duas" ? null : f.dono, categoria: f.categoriaDesejo, tags: [], porQue: null, status: "desejado",
-          },
-        ]);
-        router.push("/desejos");
-        avisar("Desejo guardado");
-      }
+      setDesejos((ds) => [
+        ...ds,
+        {
+          id: crypto.randomUUID(), tombo: proximoTombo("DE", ds.map((x) => x.tombo)), titulo: f.titulo,
+          dono: f.dono === "duas" ? null : f.dono, categoria: f.categoriaDesejo, tags: [], porQue: null, status: "desejado",
+        },
+      ]);
+      router.push("/desejos");
+      avisar("Desejo guardado");
       setPainel(null);
     },
     [avisar, router],
@@ -271,17 +293,26 @@ function useAcervoEstado(memorias: Promise<Memoria[]>) {
   );
 
   return {
-    memorias, escritos, desejos, painel, aviso, tamanhoLeitura, gavetas, fichaAberta, sorteada,
-    setTamanhoLeitura, fechar, abrirLeitura, abrirRegistro, sortear, abrirFicha, fecharFicha, aoAbrirFichaPorLink,
-    registrarGaveta, registrarFicha, editarMemoria, concluirMemoria, concluirApagar, editarEscrito, editarDesejo, salvar, vivemosIsso,
+    memorias, escritos, desejos, painel, aviso, tamanhoLeitura, gavetas, fichaAberta, leituraAberta, sorteada,
+    setTamanhoLeitura, fechar, abrirRegistro, sortear, abrirFicha, fecharFicha, fecharLeitura, aoAbrirRotaPorLink,
+    registrarGaveta, registrarFicha, registrarLeitura, editarMemoria, concluirMemoria, concluirEscrito, concluirApagar,
+    editarEscrito, editarDesejo, salvar, vivemosIsso,
   };
 }
 
 type AcervoCtx = ReturnType<typeof useAcervoEstado>;
 const Ctx = createContext<AcervoCtx | null>(null);
 
-export function AcervoProvider({ memorias, children }: { memorias: Promise<Memoria[]>; children: ReactNode }) {
-  return <Ctx value={useAcervoEstado(memorias)}>{children}</Ctx>;
+export function AcervoProvider({
+  memorias,
+  escritos,
+  children,
+}: {
+  memorias: Promise<Memoria[]>;
+  escritos: Promise<Escrito[]>;
+  children: ReactNode;
+}) {
+  return <Ctx value={useAcervoEstado(memorias, escritos)}>{children}</Ctx>;
 }
 
 export function useAcervo(): AcervoCtx {
@@ -293,4 +324,12 @@ export function useAcervo(): AcervoCtx {
 /** Peças do Acervo. Suspende até os dados chegarem: usar dentro de <Suspense>. */
 export function useMemorias(): Memoria[] {
   return use(useAcervo().memorias);
+}
+
+/**
+ * Textos da biblioteca (publicados e os rascunhos de quem está logada).
+ * Suspende até os dados chegarem: usar dentro de <Suspense> e de <ErroCarregar>.
+ */
+export function useEscritos(): Escrito[] {
+  return use(useAcervo().escritos);
 }

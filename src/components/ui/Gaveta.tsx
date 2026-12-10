@@ -10,12 +10,15 @@ import { useEffect, useLayoutEffect, useRef, type FormEvent, type ReactNode } fr
 export function Gaveta({
   aoFechar,
   rotulo,
+  idRotulo,
   cheia = false,
   aoEnviar,
   children,
 }: {
   aoFechar: () => void;
   rotulo: string;
+  /** Id do título visível que nomeia a gaveta; enquanto ele não existe, vale `rotulo`. */
+  idRotulo?: string;
   /** Ocupa a altura toda também no celular (leitura de Escritos). */
   cheia?: boolean;
   /** Se presente, a gaveta é um <form>. */
@@ -52,6 +55,7 @@ export function Gaveta({
     className: cheia ? "sheet sheet-cheia" : "sheet",
     role: "dialog",
     "aria-label": rotulo,
+    "aria-labelledby": idRotulo,
     tabIndex: -1,
     onClick: (e: React.MouseEvent) => e.stopPropagation(),
   } as const;

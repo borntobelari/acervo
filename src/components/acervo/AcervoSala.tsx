@@ -67,8 +67,8 @@ function LinhaColecao() {
 
 /** Link para a ficha: URL própria, sem rolar a página por baixo da gaveta. */
 function useLinkFicha() {
-  const { aoAbrirFichaPorLink } = useAcervo();
-  return (m: Memoria) => ({ href: caminhoFicha(m.tombo), scroll: false, onNavigate: aoAbrirFichaPorLink });
+  const { aoAbrirRotaPorLink } = useAcervo();
+  return (m: Memoria) => ({ href: caminhoFicha(m.tombo), scroll: false, onNavigate: aoAbrirRotaPorLink });
 }
 
 /** "últimas peças catalogadas": as duas mais recentes, em arco, a segunda 40px abaixo. */

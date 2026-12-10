@@ -1,44 +1,9 @@
 /*
-  Dados fictícios de Escritos e Desejos (os mesmos do protótipo), até as Fases 5 e 6.
-  As peças do Acervo já vêm do Supabase (src/lib/dados/memorias.ts).
+  Dados fictícios de Desejos (os mesmos do protótipo), até a Fase 6.
+  Peças do Acervo e Escritos já vêm do Supabase (src/lib/dados/).
 */
 import { formatarTombo } from "./tombo";
-import type { Desejo, Escrito } from "./tipos";
-
-export const ESCRITOS_EXEMPLO: Escrito[] = [
-  {
-    id: "e1",
-    tombo: formatarTombo("ES", 2026, 1),
-    titulo: "Constelação de bolso",
-    tipo: "poema",
-    autora: "eu",
-    dataEscrita: "2026-05-02",
-    epigrafe: "para ela, depois do show",
-    corpo:
-      "Guardei teu riso no bolso\njunto com o ingresso amassado.\nDe noite ele acende,\nestrela pequena,\npra eu lembrar o caminho.\n\nSe a cidade apagar,\nbasta abrir a mão.",
-  },
-  {
-    id: "e2",
-    tombo: formatarTombo("ES", 2026, 2),
-    titulo: "Bilhete na garrafa de café",
-    tipo: "bilhete",
-    autora: "ela",
-    dataEscrita: "2026-10-20",
-    epigrafe: null,
-    corpo: "Deixei café pronto.\nBoa sorte na apresentação.\nVolto antes das oito.",
-  },
-  {
-    id: "e3",
-    tombo: formatarTombo("ES", 2026, 3),
-    titulo: "Carta sobre o primeiro museu",
-    tipo: "carta",
-    autora: "eu",
-    dataEscrita: "2026-08-09",
-    epigrafe: "texto de exemplo",
-    corpo:
-      "Querida,\n\nLembro de te ver diante da vitrine, lendo a etiqueta com mais cuidado do que olhando a obra. Foi ali que entendi o seu jeito de amar: com atenção, com nome e data.\n\nÉ assim que eu te olho.",
-  },
-];
+import type { Desejo } from "./tipos";
 
 const d = (i: number, titulo: string, dono: Desejo["dono"], categoria: Desejo["categoria"], tags: string[], porQue: string): Desejo => ({
   id: `d${i + 1}`,

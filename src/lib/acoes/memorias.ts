@@ -5,6 +5,7 @@ import { exigirPerfil } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { updateTag } from "next/cache";
 import { z } from "zod";
+import { ERRO_APAGAR, texto, type ResultadoApagar } from "./comum";
 
 /** Campos de cada foto que o formulário edita (técnica por foto). */
 interface CamposFoto {
@@ -52,10 +53,6 @@ export type ResultadoMemoria =
   | { ok: true; tombo: string; nova: boolean; aviso: string }
   | { ok: false; erro: string; campo: CampoComErro | null };
 
-export type ResultadoApagar = { ok: true; tombo: string } | { ok: false; erro: string };
-
-const texto = (max: number, rotulo: string) =>
-  z.string().trim().max(max, { error: `${rotulo} passou de ${max} caracteres. Que tal encurtar?` });
 
 const esquemaNota = z.object({
   id: z.uuid({ error: "Peça não encontrada." }),
@@ -297,10 +294,10 @@ export async function apagarMemoria(id: string): Promise<ResultadoApagar> {
     .from("memoria_fotos")
     .select("caminho, caminho_miniatura")
     .eq("memoria_id", valido.data);
-  if (erroFotos) return { ok: false, erro: "Não foi possível apagar agora. Confira a conexão e tente de novo." };
+  if (erroFotos) return { ok: false, erro: ERRO_APAGAR };
 
   const { data: apagada, error } = await supabase.from("memorias").delete().eq("id", valido.data).select("tombo").maybeSingle();
-  if (error) return { ok: false, erro: "Não foi possível apagar agora. Confira a conexão e tente de novo." };
+  if (error) return { ok: false, erro: ERRO_APAGAR };
   // Nenhuma linha: a peça já tinha saído ou é da outra (o RLS não deixa apagar).
   if (!apagada) return { ok: false, erro: "Só quem registrou a peça pode apagá-la." };
 

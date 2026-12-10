@@ -34,8 +34,16 @@ export function categoriaDoDesejo(d: Desejo): CategoriaMemoria {
 export const assinaturaNota = (v: Voz) => (v === "eu" ? "minha" : v === "ela" ? "dela" : "nossa");
 /** "registro meu" / "registro dela" / "registro nosso" */
 export const procedencia = (v: Voz) => (v === "eu" ? "registro meu" : v === "ela" ? "registro dela" : "registro nosso");
-/** "por mim" / "por ela" */
-export const pronomeAutora = (a: Autora) => (a === "eu" ? "mim" : "ela");
+/** "por mim" / "por Fulana" (nome de quem escreveu; "ela" se o nome faltar). */
+export const assinaturaEscrito = (e: { autora: Autora; autoraNome: string }) => (e.autora === "eu" ? "mim" : e.autoraNome || "ela");
+
+/** "1 texto" / "3 textos" */
+export const contarTextos = (n: number) => (n === 1 ? "1 texto" : `${n} textos`);
+/** "1 linha" / "12 linhas" (linhas com texto; estrofes em branco não contam). */
+export const contarLinhas = (corpo: string) => {
+  const n = corpo.split("\n").filter((l) => l.trim()).length;
+  return n === 1 ? "1 linha" : `${n} linhas`;
+};
 /** "meu" / "dela" / "das duas" */
 export const rotuloDono = (d: Autora | null) => (d === "eu" ? "meu" : d === "ela" ? "dela" : "das duas");
 

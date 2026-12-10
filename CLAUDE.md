@@ -38,8 +38,10 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
 2. ✅ Banco e login (Supabase, RLS, proxy).
 3. Acervo: índice por ano/mês, ficha com rota interceptada.
 4. ✅ Upload (compressão, HEIC, EXIF), várias fotos por peça (ordem, capa, legenda, técnica por foto) e apagar peça.
-5. Escritos (rascunho/publicado). Incluir **apagar texto** no mesmo padrão do "Apagar peça" (abaixo).
+5. ✅ Escritos: dados reais, leitura em `/escritos/[tombo]` (rota interceptada como a ficha), rascunho/publicado, autora = quem está logada ("por mim" / "por {nome}"), editar e apagar texto.
 6. Desejos (`marcar_vivido` e fluxo completo). Incluir **apagar desejo** no mesmo padrão; a folha do "Vivemos isso!" reaproveita `useFotos`/`CampoFotos` e envia as fotos em `p_fotos`.
 
-**Padrão "apagar"** (`ApagarPeca` em `src/components/registrar/Registro.tsx`): link discreto no fim do formulário de edição, só para quem postou; confirmação dentro da gaveta ("Apagar" / "Manter", foco em "Manter"), sem `confirm()`; fecha o painel e avisa "AC-… apagada"; o tombo não é reaproveitado.
+**Padrão "apagar"** (`Apagar` em `src/components/registrar/Registro.tsx`, com pergunta, ação e aviso por tipo): link discreto no fim do formulário de edição, só para quem postou; confirmação dentro da gaveta ("Apagar" / "Manter", foco em "Manter"), sem `confirm()`; fecha o painel e avisa "AC-… apagada" / "ES-… apagado"; o tombo não é reaproveitado.
+
+**Estados de dados** (`src/components/ui/Estados.tsx`): promessas do servidor lidas com `use()` ficam dentro de `<ErroCarregar>` (`catchError` do `next/error`, com "Tentar de novo") e `<Suspense fallback={<Carregando …/>}>`; nas contagens, a variante `compacto`.
 7. Música tema, PWA, polimento e deploy.

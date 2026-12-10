@@ -74,17 +74,24 @@ export interface Memoria {
 }
 
 export type TipoEscrito = "poema" | "carta" | "letra" | "bilhete" | "texto";
+/** Rascunho só a autora vê (o RLS garante); publicado, as duas. */
+export type StatusEscrito = "rascunho" | "publicado";
 
 export interface Escrito {
   id: string;
   tombo: string;
   titulo: string;
   tipo: TipoEscrito;
+  /** Quebras e estrofes preservadas (renderizar com white-space: pre-wrap). */
   corpo: string;
   epigrafe: string | null;
   /** ISO yyyy-mm-dd */
   dataEscrita: string;
+  /** Relativa a quem está logada. */
   autora: Autora;
+  /** Nome de quem escreveu (perfis.nome), para "por Fulana" nos textos da outra. */
+  autoraNome: string;
+  status: StatusEscrito;
 }
 
 export type CategoriaDesejo = "objeto" | "experiencia";

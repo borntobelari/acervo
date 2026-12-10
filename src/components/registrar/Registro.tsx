@@ -2,11 +2,13 @@
 
 import { Gaveta } from "@/components/ui/Gaveta";
 import { Segmentado } from "@/components/ui/Segmentado";
+import type { ResultadoApagar } from "@/lib/acoes/comum";
+import { apagarEscrito, salvarEscrito } from "@/lib/acoes/escritos";
 import { apagarMemoria, salvarMemoria } from "@/lib/acoes/memorias";
 import { useAcervo, type FormRegistro, type TipoRegistro } from "@/lib/acervo-store";
 import { CATEGORIAS_MEMORIA, TIPOS_ESCRITO } from "@/lib/categorias";
 import { dataLonga, hojeISO } from "@/lib/datas";
-import type { Gradiente } from "@/lib/tipos";
+import type { Gradiente, StatusEscrito } from "@/lib/tipos";
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { CampoFotos, useFotos } from "./CampoFotos";
 
@@ -15,6 +17,11 @@ const TIPOS_REGISTRO = [
   { valor: "texto", rotulo: "Texto" },
   { valor: "desejo", rotulo: "Desejo" },
 ] as const satisfies readonly { valor: TipoRegistro; rotulo: string }[];
+
+const STATUS_ESCRITO = [
+  { valor: "rascunho", rotulo: "Rascunho" },
+  { valor: "publicado", rotulo: "Publicado" },
+] as const satisfies readonly { valor: StatusEscrito; rotulo: string }[];
 
 /** Placeholder das prévias enquanto a foto é preparada. */
 const GRADIENTE_PREVIA: Gradiente = ["ice", "lav"];
@@ -28,15 +35,18 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   );
 }
 
-type CampoComErro = "titulo" | "data" | "nota" | "musicaTitulo" | "musicaArtista" | "musicaUrl" | "fotos";
+type CampoComErro =
+  | "titulo" | "data" | "nota" | "musicaTitulo" | "musicaArtista" | "musicaUrl" | "fotos"
+  | "corpo" | "epigrafe" | "dataEscrita";
 
-/** Registrar (+) e edição: Memória | Texto | Desejo. */
-export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
-  const { fechar, salvar, concluirMemoria } = useAcervo();
+/** Registrar (+) e edição: Memória | Texto | Desejo. `inicial` escolhe a aba de um registro novo. */
+export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | null; inicial?: TipoRegistro }) {
+  const { fechar, salvar, concluirMemoria, concluirEscrito } = useAcervo();
   const [f, setF] = useState<FormRegistro>(() => ({
-    tipoRegistro: "memoria", titulo: "", fotos: [], categoria: "show", data: hojeISO(), local: "", nota: "", soNota: false,
+    tipoRegistro: inicial ?? "memoria", titulo: "", fotos: [], categoria: "show", data: hojeISO(), local: "", nota: "", soNota: false,
     musicaTitulo: "", musicaArtista: "", musicaUrl: "",
-    tipo: "poema", autora: "eu", corpo: "", dono: "duas", categoriaDesejo: "experiencia",
+    tipo: "poema", status: "rascunho", epigrafe: "", dataEscrita: hojeISO(), corpo: "",
+    dono: "duas", categoriaDesejo: "experiencia",
     ...edicao,
   }));
   const [erro, setErro] = useState<{ texto: string; campo: CampoComErro | null } | null>(null);
@@ -71,7 +81,9 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
           : f.tipoRegistro === "memoria"
             ? "Guardar no acervo"
             : f.tipoRegistro === "texto"
-              ? "Guardar texto"
+              ? f.status === "publicado"
+                ? "Publicar texto"
+                : "Guardar rascunho"
               : "Guardar desejo";
 
   const enviarMemoria = () =>
@@ -110,6 +122,20 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
       else setErro({ texto: r.erro, campo: r.campo });
     });
 
+  const enviarEscrito = () =>
+    iniciar(async () => {
+      setErro(null);
+      try {
+        const r = await salvarEscrito({
+          id: f.id, titulo: f.titulo, tipo: f.tipo, status: f.status, epigrafe: f.epigrafe, dataEscrita: f.dataEscrita, corpo: f.corpo,
+        });
+        if (r.ok) concluirEscrito(r);
+        else setErro({ texto: r.erro, campo: r.campo });
+      } catch {
+        setErro({ texto: "Não foi possível guardar agora. Confira a conexão e tente de novo.", campo: null });
+      }
+    });
+
   const sugestao = fotos.sugestaoData;
 
   return (
@@ -120,6 +146,7 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
         e.preventDefault();
         if (!ok || guardando) return;
         if (f.tipoRegistro === "memoria") enviarMemoria();
+        else if (f.tipoRegistro === "texto") enviarEscrito();
         else salvar(f);
       }}
     >
@@ -217,6 +244,7 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
       )}
 
       {f.tipoRegistro === "texto" && (
+        // A autora é sempre quem está logada: cada uma escreve e publica os próprios textos.
         <div>
           <Campo rotulo="Tipo">
             <select className="in" value={f.tipo} onChange={(e) => set("tipo", e.target.value as FormRegistro["tipo"])}>
@@ -227,15 +255,23 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
               ))}
             </select>
           </Campo>
-          <Campo rotulo="Autora">
-            <select className="in" value={f.autora} onChange={(e) => set("autora", e.target.value as FormRegistro["autora"])}>
-              <option value="eu">Eu</option>
-              <option value="ela">Ela</option>
-            </select>
+          <Campo rotulo="Epígrafe, se houver">
+            <input className="in" value={f.epigrafe} placeholder="ex.: para ela, depois do show" onChange={(e) => set("epigrafe", e.target.value)} {...invalido("epigrafe")} />
+          </Campo>
+          <Campo rotulo="Data">
+            <input className="in" type="date" value={f.dataEscrita} onChange={(e) => set("dataEscrita", e.target.value)} {...invalido("dataEscrita")} />
           </Campo>
           <Campo rotulo="Texto">
-            <textarea className="in" value={f.corpo} onChange={(e) => set("corpo", e.target.value)} />
+            {/* Pauta de caderno (linhas de 32px); quebras, recuos e estrofes ficam como escritos. */}
+            <textarea className="in caderno" value={f.corpo} onChange={(e) => set("corpo", e.target.value)} {...invalido("corpo")} />
           </Campo>
+          <div className="campo-status">
+            <span className="lbl">Quem vê</span>
+            <Segmentado rotulo="Quem vê o texto" opcoes={STATUS_ESCRITO} valor={f.status} aoMudar={(v) => set("status", v)} />
+            <p className="mono text-soft dica">
+              {f.status === "rascunho" ? "só você vê, até publicar." : "publicado: ela também vê, nos Escritos."}
+            </p>
+          </div>
         </div>
       )}
 
@@ -266,17 +302,45 @@ export function Registro({ edicao }: { edicao: Partial<FormRegistro> | null }) {
       </button>
 
       {editando && f.tipoRegistro === "memoria" && !soNota && f.id && (
-        <ApagarPeca id={f.id} tombo={f.tombo ?? ""} titulo={f.titulo} ocupada={guardando} />
+        <Apagar
+          rotuloLink="Apagar peça"
+          pergunta={`Apagar “${f.titulo}” do acervo? As fotos e as notas saem junto, e o nº ${f.tombo ?? ""} não volta a ser usado.`}
+          apagar={() => apagarMemoria(f.id ?? "")}
+          aviso={(tombo) => `${tombo} apagada`}
+          ocupada={guardando}
+        />
+      )}
+      {editando && f.tipoRegistro === "texto" && f.id && (
+        <Apagar
+          rotuloLink="Apagar texto"
+          pergunta={`Apagar “${f.titulo}” dos Escritos? O texto sai para as duas, e o nº ${f.tombo ?? ""} não volta a ser usado.`}
+          apagar={() => apagarEscrito(f.id ?? "")}
+          aviso={(tombo) => `${tombo} apagado`}
+          ocupada={guardando}
+        />
       )}
     </Gaveta>
   );
 }
 
 /**
- * "Apagar peça": link discreto no fim do formulário de edição (só para quem postou).
- * A confirmação acontece dentro da gaveta (sem confirm()); o foco vai para "Manter".
+ * "Apagar peça" / "Apagar texto": link discreto no fim do formulário de edição (só para
+ * quem postou). A confirmação acontece dentro da gaveta (sem confirm()); o foco vai para
+ * "Manter". Ao apagar, o painel fecha e o aviso diz o tombo (que não é reaproveitado).
  */
-function ApagarPeca({ id, tombo, titulo, ocupada }: { id: string; tombo: string; titulo: string; ocupada: boolean }) {
+function Apagar({
+  rotuloLink,
+  pergunta,
+  apagar: acao,
+  aviso,
+  ocupada,
+}: {
+  rotuloLink: string;
+  pergunta: string;
+  apagar: () => Promise<ResultadoApagar>;
+  aviso: (tombo: string) => string;
+  ocupada: boolean;
+}) {
   const { concluirApagar } = useAcervo();
   const [confirmando, setConfirmando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -300,8 +364,8 @@ function ApagarPeca({ id, tombo, titulo, ocupada }: { id: string; tombo: string;
     iniciar(async () => {
       setErro(null);
       try {
-        const r = await apagarMemoria(id);
-        if (r.ok) concluirApagar(r.tombo);
+        const r = await acao();
+        if (r.ok) concluirApagar(aviso(r.tombo));
         else setErro(r.erro);
       } catch {
         setErro("Não foi possível apagar agora. Confira a conexão e tente de novo.");
@@ -312,7 +376,7 @@ function ApagarPeca({ id, tombo, titulo, ocupada }: { id: string; tombo: string;
     return (
       <div className="apagar">
         <button ref={linkRef} type="button" className="mono apagar-link" disabled={ocupada} onClick={() => setConfirmando(true)}>
-          Apagar peça
+          {rotuloLink}
         </button>
       </div>
     );
@@ -321,7 +385,7 @@ function ApagarPeca({ id, tombo, titulo, ocupada }: { id: string; tombo: string;
   return (
     <div className="apagar apagar-confirma" role="group" aria-labelledby={idPergunta}>
       <p id={idPergunta} className="apagar-pergunta">
-        Apagar “{titulo}” do acervo? As fotos e as notas saem junto, e o nº {tombo} não volta a ser usado.
+        {pergunta}
       </p>
       <div className="apagar-botoes">
         <button type="button" className="pill" aria-disabled={apagando} style={{ opacity: apagando ? 0.45 : 1 }} onClick={() => !apagando && apagar()}>

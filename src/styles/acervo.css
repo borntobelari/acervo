@@ -165,11 +165,27 @@
 
   /* ---------- Escritos ---------- */
   .erow {
-    display: grid; grid-template-columns: 104px 1fr auto; gap: 16px; align-items: baseline; width: 100%;
+    display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 16px; align-items: baseline; width: 100%;
     max-width: 920px; text-align: left; padding: 18px 0; border-bottom: 1px solid var(--line);
     transition-timing-function: var(--ease);
   }
-  .body { white-space: pre-wrap; }
+  .erow > span { min-width: 0; overflow-wrap: anywhere; }
+  /* primeira linha do texto, em itálico (como no protótipo) */
+  .erow-linha { font-style: italic; color: var(--soft); }
+  /* rascunho: dito em texto e com ✦, não só pela cor (tinta sobre a coluna em --soft) */
+  .marca-rascunho { color: var(--ink); }
+  .marca-rascunho::before { content: "✦ "; color: var(--soft); }
+  .body { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .epigrafe { font-style: italic; color: var(--soft); overflow-wrap: anywhere; }
+  .sheet-topo button:disabled { opacity: .35; cursor: default; }
+
+  /* ---------- estados: carregando, falha, vazio ---------- */
+  .carregando { position: relative; margin: 22px 0 0; }
+  .carregando::before { content: "✦ "; display: inline-block; animation: pulso 1.6s ease-in-out infinite; }
+  .falha { position: relative; margin-top: 4px; }
+  .falha .alerta { margin-top: 22px; }
+  .vazio { position: relative; }
+  .vazio .lede { margin: 22px 0 18px; max-width: 46ch; }
 
   /* ---------- Desejos ---------- */
   .wish { padding: 16px 0; border-bottom: 1px solid var(--line); display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; }
@@ -269,6 +285,11 @@
     background: repeating-linear-gradient(transparent 0 31px, var(--line) 31px 32px);
     line-height: 32px; padding: 0 10px; min-height: 160px; border: 1px solid var(--line);
   }
+  /* corpo de um texto: caderno mais alto (nove linhas), cresce só na vertical */
+  textarea.caderno { min-height: 288px; resize: vertical; }
+  /* rascunho/publicado no formulário de texto */
+  .campo-status .seg { margin-top: 2px; }
+  .campo-status .dica { margin: 6px 0 0; }
   /* Campo de foto: input escondido (acessível) + pílula no estilo do app + nome do arquivo. */
   .arquivo {
     display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0;
@@ -463,7 +484,10 @@
 @keyframes sl { from { transform: translateX(32px); opacity: 0; } }
 @keyframes topo-filete { to { border-bottom-color: var(--line); } }
 @keyframes st { from { transform: rotate(-35deg) scale(2); opacity: 0; } }
+@keyframes pulso { 50% { opacity: .25; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  /* animação infinita com duração mínima piscaria: aqui o ✦ fica parado */
+  .carregando::before { animation: none; }
 }
