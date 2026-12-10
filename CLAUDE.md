@@ -40,8 +40,21 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
 4. ✅ Upload (compressão, HEIC, EXIF), várias fotos por peça (ordem, capa, legenda, técnica por foto) e apagar peça.
 5. ✅ Escritos: dados reais, leitura em `/escritos/[tombo]` (rota interceptada como a ficha), rascunho/publicado, autora = quem está logada ("por mim" / "por {nome}"), editar e apagar texto.
 6. Desejos (`marcar_vivido` e fluxo completo). Incluir **apagar desejo** no mesmo padrão; a folha do "Vivemos isso!" reaproveita `useFotos`/`CampoFotos` e envia as fotos em `p_fotos`.
+   **Desfazer o "Vivemos isso!"** (proteção contra clique sem querer): apagar a peça nascida de um desejo (`desejo_origem_id`) devolve o desejo à lista, como se nunca tivesse sido vivido.
+   - Banco: nova migração com gatilho `after delete on memorias` (`security definer`, `set search_path = ''`, porque quem apaga pode não ser quem criou o desejo e `vivido_em` não tem grant de update). Se `old.desejo_origem_id` não for nulo: `update desejos set status = 'desejado', vivido_em = null where id = old.desejo_origem_id and status = 'vivido'`. Mesma transação do delete; respeita o check `desejos_vivido_com_data`.
+   - Status de volta: sempre `desejado` (só desejos não vividos podem ser marcados). `planejando` existe no enum mas não tem fluxo na interface (ver "Implementações futuras").
+   - Quem desfaz: quem clicou, porque a peça fica em nome de quem marcou e só quem postou apaga (padrão "apagar").
+   - Interface: quando a peça veio de um desejo, a pergunta do "Apagar peça" cita isso, ex.: "…e o desejo “{título}” volta para a lista, como se ainda não tivesse sido vivido."; aviso "AC-… apagada; o desejo voltou para a lista". A action chama `updateTag` das memórias **e** dos desejos. O tombo da peça apagada não volta; marcar de novo gera um AC novo.
 
 **Padrão "apagar"** (`Apagar` em `src/components/registrar/Registro.tsx`, com pergunta, ação e aviso por tipo): link discreto no fim do formulário de edição, só para quem postou; confirmação dentro da gaveta ("Apagar" / "Manter", foco em "Manter"), sem `confirm()`; fecha o painel e avisa "AC-… apagada" / "ES-… apagado"; o tombo não é reaproveitado.
 
 **Estados de dados** (`src/components/ui/Estados.tsx`): promessas do servidor lidas com `use()` ficam dentro de `<ErroCarregar>` (`catchError` do `next/error`, com "Tentar de novo") e `<Suspense fallback={<Carregando …/>}>`; nas contagens, a variante `compacto`.
 7. Música tema, PWA, polimento e deploy.
+
+## Implementações futuras (ainda não decididas; não implementar sem combinar)
+
+- **Desejo "planejando"**: o enum `status_desejo` já tem `planejando`, mas nenhuma tela usa. Seria o meio-termo entre sonhar e viver: o desejo que virou plano concreto (data marcada, ingresso comprado, viagem reservada).
+  - Marcar: no formulário do desejo, um segmentado "Desejado / Planejando", como "Rascunho / Publicado" nos Escritos; dá para voltar a qualquer momento.
+  - Exibir: marca escrita no cartão ("✦ planejando"), nunca só por cor; talvez um grupo próprio no topo da lista, como os rascunhos nos Escritos.
+  - "Vivemos isso!" continua disponível nos dois estados.
+  - Impacto no desfazer: guardar o status anterior em `marcar_vivido` (ex.: coluna `status_antes_vivido`); o gatilho de apagar a peça devolve o desejo a esse status, em vez de sempre `desejado`.
