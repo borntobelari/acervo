@@ -3,6 +3,8 @@
 import { CabecalhoPagina } from "@/components/ornamentos/CabecalhoPagina";
 import { Chapa } from "@/components/ornamentos/Chapa";
 import { Chips } from "@/components/ui/Chips";
+import { Carregando, ErroCarregar } from "@/components/ui/Estados";
+import { PlayerTema } from "@/components/ui/MiniPlayer";
 import { Segmentado } from "@/components/ui/Segmentado";
 import { caminhoFicha, ordenarPorData, useAcervo, useMemorias } from "@/lib/acervo-store";
 import { CATEGORIAS_MEMORIA, pecasCatalogadas, rotuloCategoria } from "@/lib/categorias";
@@ -36,27 +38,34 @@ export function AcervoSala() {
       <div className="abertura">
         <CabecalhoPagina
           linha={
-            <Suspense fallback="coleção ✦">
-              <LinhaColecao />
-            </Suspense>
+            <ErroCarregar mensagem="coleção ✦" compacto>
+              <Suspense fallback="coleção ✦">
+                <LinhaColecao />
+              </Suspense>
+            </ErroCarregar>
           }
           titulo="Acervo"
           subtitulo="uma coleção de duas, catalogada à luz de vela."
         />
+        <PlayerTema />
         <button type="button" className="pill mobonly" onClick={sortear}>
           Lembrança aleatória
         </button>
-        <Suspense fallback={null}>
-          <Destaques />
-        </Suspense>
+        <ErroCarregar mensagem="" compacto>
+          <Suspense fallback={null}>
+            <Destaques />
+          </Suspense>
+        </ErroCarregar>
         <Segmentado rotulo="Modo de exibição" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
         <div className="filtros mt-3">
           <Chips rotulo="Filtrar por categoria" opcoes={FILTROS} valor={filtro} aoMudar={setFiltro} />
         </div>
       </div>
-      <Suspense fallback={null}>
-        <Pecas visao={visao} filtro={filtro} />
-      </Suspense>
+      <ErroCarregar mensagem="Não foi possível abrir o acervo agora. Confira a conexão e tente de novo.">
+        <Suspense fallback={<Carregando texto="abrindo o acervo…" />}>
+          <Pecas visao={visao} filtro={filtro} />
+        </Suspense>
+      </ErroCarregar>
     </section>
   );
 }
@@ -108,18 +117,21 @@ function agruparPorMes(ms: readonly Memoria[]) {
 
 function Pecas({ visao, filtro }: { visao: Visao; filtro: Filtro }) {
   const linkFicha = useLinkFicha();
+  const { abrirRegistro } = useAcervo();
   const memorias = useMemorias();
   const lista = ordenarPorData(memorias).filter((m) => filtro === "todas" || m.categoria === filtro);
 
-  if (lista.length === 0) {
+  if (memorias.length === 0) {
     return (
-      <p className="lede">
-        {memorias.length === 0
-          ? "O acervo ainda está vazio. Toque em + para registrar a primeira peça."
-          : "Nenhuma peça nesta categoria ainda. Toque em + para registrar a primeira."}
-      </p>
+      <div className="vazio">
+        <p className="lede">O acervo ainda está vazio. Qual lembrança vai inaugurar a coleção?</p>
+        <button type="button" className="pill" onClick={() => abrirRegistro("memoria")}>
+          Registrar a primeira peça
+        </button>
+      </div>
     );
   }
+  if (lista.length === 0) return <p className="lede">Nenhuma peça nesta categoria ainda.</p>;
 
   if (visao === "galeria") {
     return (

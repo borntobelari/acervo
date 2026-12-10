@@ -3,6 +3,7 @@ import { AcervoProvider } from "@/lib/acervo-store";
 import { listarDesejos } from "@/lib/dados/desejos";
 import { listarEscritos } from "@/lib/dados/escritos";
 import { listarMemorias } from "@/lib/dados/memorias";
+import { MusicaProvider } from "@/lib/musica-contexto";
 import { obterPerfil } from "@/lib/sessao";
 import { SessaoProvider } from "@/lib/sessao-contexto";
 import type { ReactNode } from "react";
@@ -17,7 +18,10 @@ export default function AppLayout({ children, gaveta }: { children: ReactNode; g
   return (
     <SessaoProvider perfil={perfil}>
       <AcervoProvider memorias={memorias} escritos={escritos} desejos={desejos}>
-        <Casca gaveta={gaveta}>{children}</Casca>
+        {/* Um só player para o app: a música continua ao trocar de sala. */}
+        <MusicaProvider>
+          <Casca gaveta={gaveta}>{children}</Casca>
+        </MusicaProvider>
       </AcervoProvider>
     </SessaoProvider>
   );

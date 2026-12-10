@@ -261,6 +261,27 @@
     display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px;
     color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
   }
+  /*
+    Mini player da música tema: pílula "tocar/pausar" + estado escrito (nunca só por cor).
+    No topo do Acervo, na ficha (música da peça) e na barra superior enquanto toca.
+  */
+  .player { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; position: relative; min-width: 0; }
+  .abertura > .player { margin: 0 0 18px; }
+  .player-botao { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 16px; }
+  .player-botao:disabled { opacity: .45; cursor: default; }
+  .player-icone { flex: none; }
+  .player-estado:empty { display: none; }
+  /* tocando: ✦ pulsando antes da palavra (parado com movimento reduzido) */
+  .player-estado.soando::before { content: "✦ "; display: inline-block; animation: pulso 1.6s ease-in-out infinite; }
+  .player-faixa { margin: 0; min-width: 0; flex: 1 1 14ch; overflow-wrap: anywhere; }
+  .player-ficha { margin: 8px 0 4px; }
+  /* barra superior: pílula sem borda (como o "sair"), título curto ao lado */
+  .top-esq { min-width: 0; flex: 0 1 auto; margin-right: 12px; }
+  .player-topo { flex-wrap: nowrap; column-gap: 6px; }
+  .player-topo .player-botao { border-color: transparent; padding: 0 8px 0 0; }
+  .player-topo .player-estado { display: none; }
+  .player-topo .player-faixa { flex: 0 1 auto; max-width: 28ch; }
+
   /* fotos da ficha: legenda em itálico e tira de miniaturas em chapa */
   .legenda { font-style: italic; color: var(--soft); font-size: 15px; margin: 12px 0 0; overflow-wrap: anywhere; }
   .fotos-tira { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 18px 0 4px; }
@@ -477,6 +498,7 @@
     .irow:hover .t, .erow:hover .t { font-style: italic; }
     .nav .plus:hover { transform: rotate(90deg); }
     .sn:hover { padding-left: 6px; color: var(--ink); }
+    .player-topo .player-botao:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
     .conta-sair:hover, .musica-ouvir:hover, .dica-usar:hover, .apagar-link:not(:disabled):hover,
     .foto-acoes button:not(:disabled):hover { text-decoration-color: var(--ink); }
     .apagar-link:not(:disabled):hover { color: var(--ink); }
@@ -497,5 +519,5 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   /* animação infinita com duração mínima piscaria: aqui o ✦ fica parado */
-  .carregando::before { animation: none; }
+  .carregando::before, .player-estado.soando::before { animation: none; }
 }

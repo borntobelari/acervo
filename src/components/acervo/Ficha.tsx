@@ -3,15 +3,18 @@
 import { Chapa } from "@/components/ornamentos/Chapa";
 import { DivisorLuas } from "@/components/ornamentos/DivisorLuas";
 import { Carimbo } from "@/components/ui/Carimbo";
-import { ErroCarregar } from "@/components/ui/Estados";
+import { Carregando, ErroCarregar } from "@/components/ui/Estados";
 import { Gaveta } from "@/components/ui/Gaveta";
 import { IconeLapis } from "@/components/ui/IconeLapis";
+import { PlayerPeca } from "@/components/ui/MiniPlayer";
 import { ordenarPorData, useAcervo, useDesejos, useMemorias } from "@/lib/acervo-store";
 import { assinaturaNota, descreverTecnica, procedencia, rotuloCategoria } from "@/lib/categorias";
 import { dataLonga } from "@/lib/datas";
+import { ehAudioDireto } from "@/lib/musica";
+import { catchError, type ErrorInfo } from "next/error";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Suspense, useLayoutEffect, useState } from "react";
+import { Suspense, useId, useLayoutEffect, useState } from "react";
 
 /**
  * Ficha da peça aberta pela URL (/acervo/AC-2026.004): gaveta no desktop, folha no celular.
@@ -48,31 +51,79 @@ function OrigemDesejo({ id }: { id: string }) {
   );
 }
 
+/** Barra de cima enquanto a ficha carrega, falha ou não existe: dá sempre para fechar. */
+function TopoSimples({ tombo }: { tombo: string }) {
+  const { fecharFicha } = useAcervo();
+  return (
+    <div className="sheet-topo flex justify-between items-center">
+      <span className="mono text-soft">{tombo}</span>
+      <button type="button" className="mono px-2" onClick={fecharFicha}>
+        Fechar
+      </button>
+    </div>
+  );
+}
+
+const FalhaFicha = catchError(({ tombo }: { tombo: string }, { retry }: ErrorInfo) => (
+  <>
+    <TopoSimples tombo={tombo} />
+    <div className="falha">
+      <p className="alerta" role="alert">
+        Não foi possível abrir a ficha agora. Confira a conexão e tente de novo.
+      </p>
+      <button type="button" className="pill mt-4" onClick={() => retry()}>
+        Tentar de novo
+      </button>
+    </div>
+  </>
+));
+
+/**
+ * A gaveta abre na hora; o conteúdo espera as peças no seu <Suspense> (como a leitura
+ * dos Escritos). Assim dá para fechar mesmo se o acervo demorar ou falhar.
+ */
 function Ficha({ tombo }: { tombo: string }) {
-  const { fecharFicha, abrirFicha, sortear, sorteada, editarMemoria, registrarFicha } = useAcervo();
+  const { fecharFicha, registrarFicha } = useAcervo();
+  const idTitulo = useId();
+
+  useLayoutEffect(() => registrarFicha(tombo), [registrarFicha, tombo]);
+
+  return (
+    <Gaveta aoFechar={fecharFicha} rotulo={`Ficha, ${tombo}`} idRotulo={idTitulo}>
+      <FalhaFicha tombo={tombo}>
+        <Suspense
+          fallback={
+            <>
+              <TopoSimples tombo={tombo} />
+              <Carregando texto="abrindo a ficha…" />
+            </>
+          }
+        >
+          <ConteudoFicha tombo={tombo} idTitulo={idTitulo} />
+        </Suspense>
+      </FalhaFicha>
+    </Gaveta>
+  );
+}
+
+function ConteudoFicha({ tombo, idTitulo }: { tombo: string; idTitulo: string }) {
+  const { fecharFicha, abrirFicha, sortear, sorteada, editarMemoria } = useAcervo();
   const ordem = ordenarPorData(useMemorias());
   const i = ordem.findIndex((x) => x.tombo === tombo);
   const m = i >= 0 ? ordem[i] : null;
-
-  useLayoutEffect(() => registrarFicha(tombo), [registrarFicha, tombo]);
 
   // Foto à vista. Guardada com o tombo: ao trocar de ficha (a gaveta fica montada), volta à capa.
   const [vista, setVista] = useState<{ tombo: string; id: string } | null>(null);
 
   if (!m) {
     return (
-      <Gaveta aoFechar={fecharFicha} rotulo="Peça não encontrada">
-        <div className="sheet-topo flex justify-between items-center">
-          <span className="mono text-soft">{tombo}</span>
-          <button type="button" className="mono px-2" onClick={fecharFicha}>
-            Fechar
-          </button>
-        </div>
-        <h2 className="disp mt-5" style={{ fontSize: 38 }}>
+      <>
+        <TopoSimples tombo={tombo} />
+        <h2 id={idTitulo} className="disp mt-5" style={{ fontSize: 38 }}>
           Peça não encontrada
         </h2>
         <p className="lede">Este número de tombo não está no acervo. Talvez a peça tenha sido apagada.</p>
-      </Gaveta>
+      </>
     );
   }
 
@@ -93,7 +144,7 @@ function Ficha({ tombo }: { tombo: string }) {
   ];
 
   return (
-    <Gaveta aoFechar={fecharFicha} rotulo={m.titulo}>
+    <>
       <div className="sheet-topo flex justify-between items-center">
         <span className="mono text-soft">
           ficha {i + 1} de {ordem.length}
@@ -148,7 +199,7 @@ function Ficha({ tombo }: { tombo: string }) {
         </div>
       )}
       <div className="flex justify-between items-start gap-3 mt-5">
-        <h2 className="disp" style={{ fontSize: 38 }}>
+        <h2 id={idTitulo} className="disp" style={{ fontSize: 38 }}>
           {m.titulo}
         </h2>
         {m.desejoOrigemId && <Carimbo />}
@@ -181,15 +232,11 @@ function Ficha({ tombo }: { tombo: string }) {
               {m.musica.url && (
                 <>
                   <br />
-                  <a
-                    className="mono musica-ouvir"
-                    href={m.musica.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Ouvir ${m.musica.titulo} (abre em outra aba)`}
-                  >
-                    ouvir ↗
-                  </a>
+                  <PlayerPeca
+                    f={{ src: m.musica.url, titulo: m.musica.titulo, artista: m.musica.artista }}
+                    url={m.musica.url}
+                    direto={ehAudioDireto(m.musica.url)}
+                  />
                 </>
               )}
             </dd>
@@ -211,6 +258,6 @@ function Ficha({ tombo }: { tombo: string }) {
           Sortear outra
         </button>
       )}
-    </Gaveta>
+    </>
   );
 }

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ECEEF1" />
+    <meta name="robots" content="noindex" />
+    <title>Sem conexão · Acervo</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <!--
+      Página do service worker para quando não há rede. Estática (sem sessão, sem dados):
+      tokens de src/styles/tokens.css copiados à mão; fontes do sistema, porque as do
+      next/font têm nome com hash.
+    -->
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #eceef1;
+        --ink: #14141a;
+        --soft: #53545e;
+        --line: rgba(18, 18, 20, 0.18);
+        --stamp: #2b2f4a;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        background: var(--paper); color: var(--ink);
+        font: 17px/1.5 "Newsreader", Georgia, "Times New Roman", serif;
+        display: grid; place-items: center; min-height: 100dvh;
+        padding: max(28px, env(safe-area-inset-top)) clamp(20px, 6vw, 64px) max(28px, env(safe-area-inset-bottom));
+      }
+      main { width: 100%; max-width: 440px; }
+      .mono { font: 12px/1.4 "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: 0.04em; color: var(--soft); }
+      h1 { font: 400 clamp(60px, 17vw, 96px)/1 "Instrument Serif", Georgia, serif; margin: 6px 0 0; }
+      .lede { font-style: italic; color: var(--soft); margin: 6px 0 0; }
+      .lede::after { content: ""; display: block; height: 5px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); margin-top: 18px; }
+      p { overflow-wrap: anywhere; }
+      button {
+        font: 13px "DM Mono", ui-monospace, monospace; color: var(--ink); background: none; cursor: pointer;
+        border: 1px solid var(--ink); border-radius: 999px; padding: 0 20px; min-height: 44px; margin-top: 18px;
+      }
+      button:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+      .luas { text-align: center; color: var(--soft); font: 15px/1 "Instrument Serif", Georgia, serif; margin: 28px 0 8px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="mono">reserva técnica ✦ sem conexão</p>
+      <h1>Acervo</h1>
+      <p class="lede">as salas estão fechadas por um instante.</p>
+      <p>Parece que o aparelho está sem internet. As peças continuam guardadas; assim que a conexão voltar, é só abrir de novo.</p>
+      <button type="button" onclick="location.reload()">Tentar de novo</button>
+      <p class="luas" aria-hidden="true">— ☾ ✦ ☽ —</p>
+      <p class="mono" style="text-align: center">uma coleção de duas</p>
+    </main>
+  </body>
+</html>

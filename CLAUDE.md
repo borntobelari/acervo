@@ -50,7 +50,11 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
 **Padrão "apagar"** (`Apagar` em `src/components/registrar/Registro.tsx`, com pergunta, ação e aviso por tipo): link discreto no fim do formulário de edição, só para quem postou; confirmação dentro da gaveta ("Apagar" / "Manter", foco em "Manter"), sem `confirm()`; fecha o painel e avisa "AC-… apagada" / "ES-… apagado" / "DE-… apagado"; o tombo não é reaproveitado.
 
 **Estados de dados** (`src/components/ui/Estados.tsx`): promessas do servidor lidas com `use()` ficam dentro de `<ErroCarregar>` (`catchError` do `next/error`, com "Tentar de novo") e `<Suspense fallback={<Carregando …/>}>`; nas contagens, a variante `compacto`.
-7. Música tema, PWA, polimento e deploy.
+7. ✅ Música tema, PWA, polimento e preparação do deploy (o deploy em si fica com a usuária).
+   - **Música:** um só `<audio>` no app (`src/lib/musica-contexto.tsx`, `MusicaProvider` no layout `(app)`), criado no primeiro toque; sem autoplay. `src/components/ui/MiniPlayer.tsx`: `PlayerTema` no topo do Acervo (só aparece se o arquivo de `TEMA`, `src/lib/musica.ts`, responder como áudio), `PlayerPeca` na ficha (link de arquivo de áudio toca; outros links e falhas viram "ouvir ↗") e `TocandoAgora` na barra superior para pausar de qualquer sala. Estado sempre escrito ("tocando", "pausada"...), ✦ pulsando parado com movimento reduzido.
+   - **PWA:** `src/app/manifest.ts`, ícones por `scripts/gerar-icones.mjs`, `public/sw.js` (só `/_next/static`, ícones e `offline.html`; nunca páginas, RSC, POST nem outro domínio), registrado só em produção. Arquivos públicos (sw, manifesto, ícones, áudio, robots) ficam fora do matcher do `src/proxy.ts`.
+   - **Deploy:** cabeçalhos de segurança e `noindex` em `next.config.ts`; `robots.ts` bloqueia tudo; `.env.example` e README com o passo a passo da Vercel.
+   - **Estados:** Acervo e ficha seguem o padrão de `Estados.tsx` (a ficha abre a gaveta na hora e carrega dentro, como a leitura); `(app)/error.tsx` e `not-found.tsx` no universo visual.
 
 ## Implementações futuras (ainda não decididas; não implementar sem combinar)
 

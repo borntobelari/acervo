@@ -17,7 +17,38 @@ npm run lint
 ```
 
 Stack: Next.js 16 (App Router, Cache Components, proxy), React 19, Tailwind CSS 4, TypeScript, Supabase (`@supabase/ssr`), zod.
-Estado atual: Fase 2 (banco, RLS e login). As salas ainda usam dados fictícios em memória; a leitura do banco entra na Fase 3.
+Estado atual: Fase 7 (música tema, PWA, polimento e preparação para o deploy). Todas as salas leem o Supabase.
+
+## Música tema
+
+- **Tema do Acervo:** coloque o arquivo em `public/musica/tema.mp3` (ou aponte outro caminho em `NEXT_PUBLIC_TEMA_ARQUIVO`)
+  e, se quiser, `NEXT_PUBLIC_TEMA_TITULO` / `NEXT_PUBLIC_TEMA_ARTISTA`. Sem o arquivo, o mini player não aparece.
+  Atenção: tudo em `public/` é acessível sem login (o arquivo de áudio é público para quem tiver o endereço).
+- **Música de cada peça:** no formulário da memória (título, artista, link). Link direto para um arquivo de áudio
+  (`.mp3`, `.m4a`, `.ogg`...) toca na ficha; outros links (Spotify, YouTube) abrem em outra aba.
+- Nada toca sozinho. Um só player para o app: a música continua ao trocar de sala e pode ser pausada pela barra de cima.
+
+## PWA
+
+- Manifesto em `src/app/manifest.ts` (nome "Acervo", `standalone`, cores `--paper`), ícones em `public/icones/`
+  e `src/app/apple-icon.png`, gerados por `node scripts/gerar-icones.mjs` a partir do desenho de `src/app/icon.svg`.
+- Service worker `public/sw.js`, registrado só em produção: guarda apenas `/_next/static` (JS, CSS e fontes com hash),
+  ícones e `public/offline.html`. Páginas, RSC, server actions e tudo do Supabase passam direto pela rede.
+  Ao mudar o `sw.js`, troque a constante `VERSAO`.
+- Para testar a instalação localmente: `npm run build && npm start` (o service worker não roda no `next dev`).
+
+## Deploy (Vercel)
+
+1. Importe o repositório na Vercel (framework Next.js, comandos padrão).
+2. **Environment Variables** (Production e Preview): `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+   `SUPABASE_SERVICE_ROLE_KEY` só se algum script de servidor precisar (o app não usa). Opcionais: `NEXT_PUBLIC_TEMA_*`.
+3. Região das funções perto do banco (ex.: `gru1`, São Paulo) em Project Settings → Functions.
+4. No Supabase, **Authentication → URL Configuration**: `Site URL` com o domínio da Vercel (e os domínios de preview em "Redirect URLs", se usar).
+5. Checklist (docs/ACERVO.md, 4.5): RLS em todas as tabelas, cadastro público desligado, bucket `fotos` privado,
+   `service_role` só no servidor, PWA instalável (Chrome DevTools → Application → Manifest) e Lighthouse no celular.
+
+`next.config.ts` já envia cabeçalhos de segurança (sem iframe de fora, `nosniff`, `noindex`), libera o host do
+Supabase para `next/image` e serve o `sw.js` sem cache.
 
 ## Supabase
 

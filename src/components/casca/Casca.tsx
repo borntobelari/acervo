@@ -4,6 +4,7 @@ import { Vivemos } from "@/components/desejos/Vivemos";
 import { DivisorLuas } from "@/components/ornamentos/DivisorLuas";
 import { Registro } from "@/components/registrar/Registro";
 import { ErroCarregar } from "@/components/ui/Estados";
+import { TocandoAgora } from "@/components/ui/MiniPlayer";
 import { useAcervo, useDesejos, useEscritos, useMemorias } from "@/lib/acervo-store";
 import { pecasCatalogadas } from "@/lib/categorias";
 import Link from "next/link";
@@ -121,7 +122,9 @@ export function Casca({ children, gaveta }: { children: ReactNode; gaveta: React
 
       <div className="mn">
         <header className="top">
-          <span aria-hidden="true" />
+          <div className="top-esq">
+            <TocandoAgora />
+          </div>
           <Suspense fallback={null}>
             <Conta />
           </Suspense>
