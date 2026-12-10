@@ -1,16 +1,19 @@
 "use client";
 
+import { ErroCarregar } from "@/components/ui/Estados";
 import { Gaveta } from "@/components/ui/Gaveta";
 import { Segmentado } from "@/components/ui/Segmentado";
 import type { ResultadoApagar } from "@/lib/acoes/comum";
+import { apagarDesejo, salvarDesejo } from "@/lib/acoes/desejos";
 import { apagarEscrito, salvarEscrito } from "@/lib/acoes/escritos";
 import { apagarMemoria, salvarMemoria } from "@/lib/acoes/memorias";
-import { useAcervo, type FormRegistro, type TipoRegistro } from "@/lib/acervo-store";
+import { useAcervo, useDesejos, type FormRegistro, type TipoRegistro } from "@/lib/acervo-store";
 import { CATEGORIAS_MEMORIA, TIPOS_ESCRITO } from "@/lib/categorias";
-import { dataLonga, hojeISO } from "@/lib/datas";
+import { hojeISO } from "@/lib/datas";
 import type { Gradiente, StatusEscrito } from "@/lib/tipos";
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { CampoFotos, useFotos } from "./CampoFotos";
+import { Campo, DicaData } from "./campos";
 
 const TIPOS_REGISTRO = [
   { valor: "memoria", rotulo: "Memória" },
@@ -26,32 +29,25 @@ const STATUS_ESCRITO = [
 /** Placeholder das prévias enquanto a foto é preparada. */
 const GRADIENTE_PREVIA: Gradiente = ["ice", "lav"];
 
-function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="lbl">{rotulo}</span>
-      {children}
-    </label>
-  );
-}
-
 type CampoComErro =
   | "titulo" | "data" | "nota" | "musicaTitulo" | "musicaArtista" | "musicaUrl" | "fotos"
-  | "corpo" | "epigrafe" | "dataEscrita";
+  | "corpo" | "epigrafe" | "dataEscrita"
+  | "tags" | "porQue" | "onde";
 
 /** Registrar (+) e edição: Memória | Texto | Desejo. `inicial` escolhe a aba de um registro novo. */
 export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | null; inicial?: TipoRegistro }) {
-  const { fechar, salvar, concluirMemoria, concluirEscrito } = useAcervo();
+  const { fechar, concluirMemoria, concluirEscrito, concluirDesejo } = useAcervo();
   const [f, setF] = useState<FormRegistro>(() => ({
     tipoRegistro: inicial ?? "memoria", titulo: "", fotos: [], categoria: "show", data: hojeISO(), local: "", nota: "", soNota: false,
     musicaTitulo: "", musicaArtista: "", musicaUrl: "",
     tipo: "poema", status: "rascunho", epigrafe: "", dataEscrita: hojeISO(), corpo: "",
-    dono: "duas", categoriaDesejo: "experiencia",
+    dono: "duas", categoriaDesejo: "experiencia", tags: "", porQue: "", onde: "",
     ...edicao,
   }));
   const [erro, setErro] = useState<{ texto: string; campo: CampoComErro | null } | null>(null);
   const [guardando, iniciar] = useTransition();
   const idAlerta = useId();
+  const idDicaTags = useId();
   const editando = Boolean(edicao);
   const soNota = f.tipoRegistro === "memoria" && f.soNota;
   const ok = soNota || (f.titulo.trim() !== "" && (f.tipoRegistro !== "texto" || f.corpo.trim() !== ""));
@@ -136,7 +132,19 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
       }
     });
 
-  const sugestao = fotos.sugestaoData;
+  const enviarDesejo = () =>
+    iniciar(async () => {
+      setErro(null);
+      try {
+        const r = await salvarDesejo({
+          id: f.id, titulo: f.titulo, dono: f.dono, categoria: f.categoriaDesejo, tags: f.tags, porQue: f.porQue, onde: f.onde,
+        });
+        if (r.ok) concluirDesejo(r);
+        else setErro({ texto: r.erro, campo: r.campo });
+      } catch {
+        setErro({ texto: "Não foi possível guardar agora. Confira a conexão e tente de novo.", campo: null });
+      }
+    });
 
   return (
     <Gaveta
@@ -147,7 +155,7 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
         if (!ok || guardando) return;
         if (f.tipoRegistro === "memoria") enviarMemoria();
         else if (f.tipoRegistro === "texto") enviarEscrito();
-        else salvar(f);
+        else enviarDesejo();
       }}
     >
       <div className="sheet-topo flex justify-between items-center">
@@ -197,17 +205,7 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
                   {...invalido("data")}
                 />
               </Campo>
-              {sugestao &&
-                (sugestao === f.data ? (
-                  <p className="mono text-soft dica-data">data da foto; pode mudar</p>
-                ) : (
-                  <p className="mono text-soft dica-data">
-                    a foto é de {dataLonga(sugestao)}
-                    <button type="button" className="mono dica-usar" onClick={() => set("data", sugestao)}>
-                      usar esta data
-                    </button>
-                  </p>
-                ))}
+              <DicaData sugestao={fotos.sugestaoData} data={f.data} usar={(dia) => set("data", dia)} />
               <Campo rotulo="Local">
                 <input className="in" value={f.local} placeholder="ex.: Allianz Parque, São Paulo" onChange={(e) => set("local", e.target.value)} />
               </Campo>
@@ -290,6 +288,28 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
               <option value="objeto">Presente ou objeto</option>
             </select>
           </Campo>
+          <Campo rotulo="Por quê, se quiser">
+            <textarea className="in" value={f.porQue} placeholder="ex.: cantar junto, de perto." onChange={(e) => set("porQue", e.target.value)} {...invalido("porQue")} />
+          </Campo>
+          <Campo rotulo="Etiquetas">
+            <input
+              className="in"
+              value={f.tags}
+              placeholder="ex.: show, são paulo"
+              autoComplete="off"
+              aria-describedby={idDicaTags}
+              onChange={(e) => set("tags", e.target.value)}
+              {...invalido("tags")}
+            />
+          </Campo>
+          <p id={idDicaTags} className="mono text-soft dica-data">
+            separe por vírgula; a primeira (show, museu, viagem, restaurante) vira a sala da peça quando vocês viverem.
+          </p>
+          {f.categoriaDesejo === "experiencia" && (
+            <Campo rotulo="Onde, se souber">
+              <input className="in" value={f.onde} placeholder="ex.: Allianz Parque, São Paulo" onChange={(e) => set("onde", e.target.value)} {...invalido("onde")} />
+            </Campo>
+          )}
         </div>
       )}
 
@@ -304,9 +324,24 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
       {editando && f.tipoRegistro === "memoria" && !soNota && f.id && (
         <Apagar
           rotuloLink="Apagar peça"
-          pergunta={`Apagar “${f.titulo}” do acervo? As fotos e as notas saem junto, e o nº ${f.tombo ?? ""} não volta a ser usado.`}
+          pergunta={
+            f.desejoOrigemId ? (
+              // Desfazer o "Vivemos isso!": o gatilho do banco devolve o desejo à lista.
+              <>
+                Apagar “{f.titulo}” do acervo? As fotos e as notas saem junto, o nº {f.tombo ?? ""} não volta a ser usado e o desejo{" "}
+                <ErroCarregar mensagem="de origem" compacto>
+                  <Suspense fallback="de origem">
+                    <TituloDesejo id={f.desejoOrigemId} />
+                  </Suspense>
+                </ErroCarregar>{" "}
+                volta para a lista, como se ainda não tivesse sido vivido.
+              </>
+            ) : (
+              `Apagar “${f.titulo}” do acervo? As fotos e as notas saem junto, e o nº ${f.tombo ?? ""} não volta a ser usado.`
+            )
+          }
           apagar={() => apagarMemoria(f.id ?? "")}
-          aviso={(tombo) => `${tombo} apagada`}
+          aviso={(r) => (r.desejoVoltou ? `${r.tombo} apagada; o desejo voltou para a lista` : `${r.tombo} apagada`)}
           ocupada={guardando}
         />
       )}
@@ -315,16 +350,35 @@ export function Registro({ edicao, inicial }: { edicao: Partial<FormRegistro> | 
           rotuloLink="Apagar texto"
           pergunta={`Apagar “${f.titulo}” dos Escritos? O texto sai para as duas, e o nº ${f.tombo ?? ""} não volta a ser usado.`}
           apagar={() => apagarEscrito(f.id ?? "")}
-          aviso={(tombo) => `${tombo} apagado`}
+          aviso={(r) => `${r.tombo} apagado`}
           ocupada={guardando}
         />
       )}
+      {editando && f.tipoRegistro === "desejo" && f.id &&
+        (f.vivido ? (
+          // Desejo vivido não se apaga (o banco também barra): quem desfaz é a peça.
+          <p className="mono text-soft apagar">já vivido: para desfazer, apague a peça no Acervo; o desejo volta para a lista.</p>
+        ) : (
+          <Apagar
+            rotuloLink="Apagar desejo"
+            pergunta={`Apagar “${f.titulo}” dos Desejos? Ele sai da lista para as duas, e o nº ${f.tombo ?? ""} não volta a ser usado.`}
+            apagar={() => apagarDesejo(f.id ?? "")}
+            aviso={(r) => `${r.tombo} apagado`}
+            ocupada={guardando}
+          />
+        ))}
     </Gaveta>
   );
 }
 
+/** “Título” do desejo de origem de uma peça (para a pergunta de apagar). */
+function TituloDesejo({ id }: { id: string }) {
+  const d = useDesejos().find((x) => x.id === id);
+  return d ? `“${d.titulo}”` : "de origem";
+}
+
 /**
- * "Apagar peça" / "Apagar texto": link discreto no fim do formulário de edição (só para
+ * "Apagar peça" / "Apagar texto" / "Apagar desejo": link discreto no fim do formulário de edição (só para
  * quem postou). A confirmação acontece dentro da gaveta (sem confirm()); o foco vai para
  * "Manter". Ao apagar, o painel fecha e o aviso diz o tombo (que não é reaproveitado).
  */
@@ -336,9 +390,9 @@ function Apagar({
   ocupada,
 }: {
   rotuloLink: string;
-  pergunta: string;
+  pergunta: ReactNode;
   apagar: () => Promise<ResultadoApagar>;
-  aviso: (tombo: string) => string;
+  aviso: (r: Extract<ResultadoApagar, { ok: true }>) => string;
   ocupada: boolean;
 }) {
   const { concluirApagar } = useAcervo();
@@ -365,7 +419,7 @@ function Apagar({
       setErro(null);
       try {
         const r = await acao();
-        if (r.ok) concluirApagar(aviso(r.tombo));
+        if (r.ok) concluirApagar(aviso(r));
         else setErro(r.erro);
       } catch {
         setErro("Não foi possível apagar agora. Confira a conexão e tente de novo.");

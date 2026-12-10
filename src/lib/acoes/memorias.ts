@@ -1,33 +1,16 @@
 "use server";
 
+import { TAG_DESEJOS } from "@/lib/dados/desejos";
 import { TAG_MEMORIAS } from "@/lib/dados/memorias";
 import { exigirPerfil } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { ERRO_APAGAR, texto, type ResultadoApagar } from "./comum";
-
-/** Campos de cada foto que o formulário edita (técnica por foto). */
-interface CamposFoto {
-  legenda: string;
-  tecnica: string;
-  tecnicaObs: string;
-  capa: boolean;
-}
-
-/** Foto que já está na peça: só legenda, técnica, ordem e capa mudam. */
-export interface EntradaFotoExistente extends CamposFoto {
-  id: string;
-}
-
-/** Foto nova, já enviada ao Storage pelo navegador (src/lib/imagens). */
-export interface EntradaFotoNova extends CamposFoto {
-  caminho: string;
-  caminhoMiniatura: string;
-  largura: number;
-  altura: number;
-  exifData: string | null;
-}
+import {
+  caminhosValidos, esquemaFoto, fotoParaBanco, MAX_FOTOS,
+  type EntradaFotoExistente, type EntradaFotoNova, type FotoValidada,
+} from "./fotos";
 
 export interface EntradaMemoria {
   /** Presente na edição. */
@@ -59,27 +42,6 @@ const esquemaNota = z.object({
   nota: texto(4000, "A nota"),
 });
 
-const camposFoto = {
-  legenda: texto(300, "A legenda"),
-  tecnica: z.enum(["celular", "analogica", "print", "outra"], { error: "Escolha a técnica da foto." }),
-  tecnicaObs: texto(200, "A observação da técnica"),
-  capa: z.boolean(),
-};
-
-const medida = z.int().positive().max(20000);
-
-const esquemaFoto = z.union([
-  z.object({ id: z.uuid({ error: "Foto não encontrada." }), ...camposFoto }),
-  z.object({
-    caminho: z.string().max(200),
-    caminhoMiniatura: z.string().max(200),
-    largura: medida,
-    altura: medida,
-    exifData: z.iso.datetime({ offset: true }).nullable(),
-    ...camposFoto,
-  }),
-]);
-
 const esquemaPeca = z.object({
   id: z.uuid({ error: "Peça não encontrada." }).optional(),
   titulo: texto(200, "O título").min(1, { error: "Dê um título à peça." }),
@@ -98,13 +60,11 @@ const esquemaPeca = z.object({
       .max(2000, { error: "O link passou de 2000 caracteres." })
       .pipe(z.url({ protocol: /^https?$/, error: "Confira o link da música: ele precisa começar com https://." })),
   ]),
-  fotos: z.array(esquemaFoto).max(30, { error: "Uma peça guarda até 30 fotos." }),
+  fotos: z.array(esquemaFoto).max(MAX_FOTOS, { error: `Uma peça guarda até ${MAX_FOTOS} fotos.` }),
 }).refine((d) => d.musicaTitulo || (!d.musicaArtista && !d.musicaUrl), {
   error: "Dê o nome da música (artista e link são opcionais).",
   path: ["musicaTitulo"],
 });
-
-type FotoValidada = z.infer<typeof esquemaFoto>;
 
 function falha(erro: z.ZodError): ResultadoMemoria {
   const problema = erro.issues[0];
@@ -126,34 +86,11 @@ const erroFotos = (erro: string): ResultadoMemoria => ({ ok: false, erro, campo:
 
 type Cliente = Awaited<ReturnType<typeof criarClienteServidor>>;
 
-/**
- * Fotos novas só podem apontar para arquivos da própria pasta, no formato que o
- * navegador gera ({perfil}/{ano}/{uuid}.webp + _thumb). O RLS também confere a pasta.
- */
-function caminhosValidos(fotos: FotoValidada[], perfilId: string) {
-  const principal = new RegExp(`^${perfilId}/\\d{4}/([0-9a-f-]{36})\\.(webp|jpg)$`);
-  const miniatura = new RegExp(`^${perfilId}/\\d{4}/([0-9a-f-]{36})_thumb\\.(webp|jpg)$`);
-  return fotos.every((f) => {
-    if ("id" in f) return true;
-    const a = principal.exec(f.caminho);
-    const b = miniatura.exec(f.caminhoMiniatura);
-    return Boolean(a && b && a[1] === b[1]);
-  });
-}
-
-/** Formato da função salvar_fotos_memoria (supabase/migrations/20261210120000_salvar_fotos.sql). */
-const paraBanco = (f: FotoValidada) => {
-  const comum = { legenda: f.legenda, tecnica: f.tecnica, tecnica_obs: f.tecnicaObs, capa: f.capa };
-  return "id" in f
-    ? { id: f.id, ...comum }
-    : { caminho: f.caminho, caminho_miniatura: f.caminhoMiniatura, largura: f.largura, altura: f.altura, exif_data: f.exifData, ...comum };
-};
-
 /** Grava a lista final de fotos numa transação e tira do Storage as que saíram. */
 async function gravarFotos(supabase: Cliente, memoriaId: string, fotos: FotoValidada[]) {
   const { data: removidas, error } = await supabase.rpc("salvar_fotos_memoria", {
     p_memoria_id: memoriaId,
-    p_fotos: fotos.map(paraBanco),
+    p_fotos: fotos.map(fotoParaBanco),
   });
   if (error) return false;
   if (removidas && removidas.length > 0) {
@@ -296,7 +233,13 @@ export async function apagarMemoria(id: string): Promise<ResultadoApagar> {
     .eq("memoria_id", valido.data);
   if (erroFotos) return { ok: false, erro: ERRO_APAGAR };
 
-  const { data: apagada, error } = await supabase.from("memorias").delete().eq("id", valido.data).select("tombo").maybeSingle();
+  // Peça nascida de um desejo: o gatilho desfazer_vivido devolve o desejo à lista na mesma transação.
+  const { data: apagada, error } = await supabase
+    .from("memorias")
+    .delete()
+    .eq("id", valido.data)
+    .select("tombo, desejo_origem_id")
+    .maybeSingle();
   if (error) return { ok: false, erro: ERRO_APAGAR };
   // Nenhuma linha: a peça já tinha saído ou é da outra (o RLS não deixa apagar).
   if (!apagada) return { ok: false, erro: "Só quem registrou a peça pode apagá-la." };
@@ -305,5 +248,7 @@ export async function apagarMemoria(id: string): Promise<ResultadoApagar> {
   if (caminhos.length > 0) await supabase.storage.from("fotos").remove(caminhos);
 
   updateTag(TAG_MEMORIAS);
-  return { ok: true, tombo: apagada.tombo };
+  const desejoVoltou = apagada.desejo_origem_id !== null;
+  if (desejoVoltou) updateTag(TAG_DESEJOS);
+  return { ok: true, tombo: apagada.tombo, desejoVoltou };
 }

@@ -3,11 +3,13 @@
 import { Chapa } from "@/components/ornamentos/Chapa";
 import { DivisorLuas } from "@/components/ornamentos/DivisorLuas";
 import { Carimbo } from "@/components/ui/Carimbo";
+import { ErroCarregar } from "@/components/ui/Estados";
 import { Gaveta } from "@/components/ui/Gaveta";
 import { IconeLapis } from "@/components/ui/IconeLapis";
-import { ordenarPorData, useAcervo, useMemorias } from "@/lib/acervo-store";
+import { ordenarPorData, useAcervo, useDesejos, useMemorias } from "@/lib/acervo-store";
 import { assinaturaNota, descreverTecnica, procedencia, rotuloCategoria } from "@/lib/categorias";
 import { dataLonga } from "@/lib/datas";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useLayoutEffect, useState } from "react";
 
@@ -29,6 +31,21 @@ function FichaPorTombo() {
   const params = useParams<{ tombo?: string }>();
   const tombo = params.tombo ? decodeURIComponent(params.tombo) : null;
   return tombo ? <Ficha tombo={tombo} /> : null;
+}
+
+/** A outra ponta do vínculo: o desejo que virou esta peça (tombo DE- e título). */
+function OrigemDesejo({ id }: { id: string }) {
+  const d = useDesejos().find((x) => x.id === id);
+  if (!d) return "da lista de desejos";
+  return (
+    <>
+      {d.tombo}, {d.titulo}
+      <br />
+      <Link className="mono musica-ouvir" href="/desejos">
+        ver nos desejos
+      </Link>
+    </>
+  );
 }
 
 function Ficha({ tombo }: { tombo: string }) {
@@ -143,6 +160,18 @@ function Ficha({ tombo }: { tombo: string }) {
             <dd>{v}</dd>
           </div>
         ))}
+        {m.desejoOrigemId && (
+          <div>
+            <dt>Desejo de origem</dt>
+            <dd>
+              <ErroCarregar mensagem="da lista de desejos" compacto>
+                <Suspense fallback="da lista de desejos">
+                  <OrigemDesejo id={m.desejoOrigemId} />
+                </Suspense>
+              </ErroCarregar>
+            </dd>
+          </div>
+        )}
         {m.musica && (
           <div>
             <dt>Música tema</dt>

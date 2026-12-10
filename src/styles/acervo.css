@@ -192,6 +192,14 @@
   .tag { font: 12px var(--mono); color: var(--soft); }
   /* "ver peça" virou link (URL da ficha): mesmo alvo de 44px do botão que substituiu. */
   .ver-peca { display: inline-flex; align-items: center; min-height: 44px; }
+  .wish > div:first-child { min-width: 0; }
+  .wish .t, .wish-porque { overflow-wrap: anywhere; }
+  .wish-porque { font-style: italic; color: var(--soft); margin: 2px 0; }
+  /* Vivido: carimbo e "ver peça" empilhados, centralizados. */
+  .wish-vivido { display: flex; flex-direction: column; align-items: center; flex: none; }
+  .vividos-titulo { font-size: 30px; }
+  .vivido-origem { margin: 14px 0 4px; }
+  .vivido-origem .lede { margin: 6px 0 0; }
 
   /* ---------- barra inferior ---------- */
   .nav {

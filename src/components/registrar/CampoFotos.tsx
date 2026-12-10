@@ -1,13 +1,13 @@
 "use client";
 
-import type { EntradaFotoExistente, EntradaFotoNova } from "@/lib/acoes/memorias";
+import type { EntradaFotoExistente, EntradaFotoNova } from "@/lib/acoes/fotos";
 import { OPCOES_TECNICA } from "@/lib/categorias";
 import { descartarFotos, enviarFoto, type FotoEnviada } from "@/lib/imagens/enviar";
 import { ErroFoto, prepararFoto, type FotoPreparada } from "@/lib/imagens/preparar";
 import type { FotoMemoria, Gradiente, TecnicaFoto } from "@/lib/tipos";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-/** Mesmo limite da server action. */
+/** Mesmo limite da server action (src/lib/acoes/fotos.ts) e do banco. */
 const MAX_FOTOS = 30;
 
 type Estado = "salva" | "preparando" | "pronta" | "enviando" | "enviada" | "erro";

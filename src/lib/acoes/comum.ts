@@ -5,7 +5,10 @@ import { z } from "zod";
 */
 
 /** Resultado de apagar uma peça, um texto ou um desejo. */
-export type ResultadoApagar = { ok: true; tombo: string } | { ok: false; erro: string };
+export type ResultadoApagar =
+  /** desejoVoltou: a peça tinha nascido de um desejo, que voltou para a lista. */
+  | { ok: true; tombo: string; desejoVoltou?: boolean }
+  | { ok: false; erro: string };
 
 export const ERRO_CONEXAO = "Não foi possível guardar agora. Confira a conexão e tente de novo.";
 export const ERRO_APAGAR = "Não foi possível apagar agora. Confira a conexão e tente de novo.";

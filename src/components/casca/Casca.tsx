@@ -1,9 +1,10 @@
 "use client";
 
+import { Vivemos } from "@/components/desejos/Vivemos";
 import { DivisorLuas } from "@/components/ornamentos/DivisorLuas";
 import { Registro } from "@/components/registrar/Registro";
 import { ErroCarregar } from "@/components/ui/Estados";
-import { useAcervo, useEscritos, useMemorias } from "@/lib/acervo-store";
+import { useAcervo, useDesejos, useEscritos, useMemorias } from "@/lib/acervo-store";
 import { pecasCatalogadas } from "@/lib/categorias";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
@@ -27,14 +28,18 @@ function ContagemEscritos() {
   return String(useEscritos().length).padStart(2, "0");
 }
 
+/** Desejos vividos viram peça no Acervo: contam só os que ainda estão na lista. */
+function ContagemDesejos() {
+  return String(useDesejos().filter((d) => d.status !== "vivido").length).padStart(2, "0");
+}
+
 /** Contagem de uma sala na barra lateral: "--" enquanto carrega ou se a leitura falhar. */
 function Contagem({ segmento }: { segmento: Segmento }) {
-  const { desejos } = useAcervo();
-  // Desejos vividos viram peça no Acervo: contam só os que ainda estão na lista.
-  if (segmento === "desejos") return String(desejos.filter((d) => d.status !== "vivido").length).padStart(2, "0");
   return (
     <ErroCarregar mensagem="--" compacto>
-      <Suspense fallback="--">{segmento === "acervo" ? <ContagemAcervo formato="numero" /> : <ContagemEscritos />}</Suspense>
+      <Suspense fallback="--">
+        {segmento === "acervo" ? <ContagemAcervo formato="numero" /> : segmento === "escritos" ? <ContagemEscritos /> : <ContagemDesejos />}
+      </Suspense>
     </ErroCarregar>
   );
 }
@@ -116,7 +121,7 @@ export function Casca({ children, gaveta }: { children: ReactNode; gaveta: React
 
       <div className="mn">
         <header className="top">
-          <span className="mono text-soft">desejos de exemplo</span>
+          <span aria-hidden="true" />
           <Suspense fallback={null}>
             <Conta />
           </Suspense>
@@ -139,7 +144,10 @@ export function Casca({ children, gaveta }: { children: ReactNode; gaveta: React
       </nav>
 
       {gaveta}
-      {painel && <Registro key={JSON.stringify([painel.edicao, painel.inicial])} edicao={painel.edicao} inicial={painel.inicial} />}
+      {painel?.tipo === "registro" && (
+        <Registro key={JSON.stringify([painel.edicao, painel.inicial])} edicao={painel.edicao} inicial={painel.inicial} />
+      )}
+      {painel?.tipo === "vivido" && <Vivemos key={painel.desejo.id} desejo={painel.desejo} />}
 
       {aviso && (
         <div key={aviso.id} className="toast" role="status">

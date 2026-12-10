@@ -101,10 +101,15 @@ export interface Desejo {
   id: string;
   tombo: string;
   titulo: string;
-  /** null = das duas */
+  /** null = das duas (relativo a quem está logada). */
   dono: Autora | null;
   categoria: CategoriaDesejo;
+  /** A primeira mapeia a categoria da peça no "Vivemos isso!" (show, museu, viagem, restaurante). */
   tags: string[];
   porQue: string | null;
+  /** Lugar previsto; vira o local da peça no "Vivemos isso!". */
+  onde: string | null;
   status: StatusDesejo;
+  /** Quem cadastrou: só ela edita e apaga (o RLS garante). */
+  criadoPor: Autora;
 }
