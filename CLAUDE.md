@@ -27,11 +27,14 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
 - Hover só dentro de `@media (hover: hover) and (pointer: fine)`.
 - `cacheComponents` está ativo: páginas ficam montadas (ocultas) ao navegar. Gavetas vivem na casca (`src/components/casca/Casca.tsx`), não nas páginas.
 - Não chamar `new Date()`/`Math.random()` durante a renderização prerenderizada; só em handlers ou estado do cliente.
+- Supabase: `src/lib/supabase/` (servidor, navegador, proxy, `banco.types.ts` mantido à mão junto das migrações). No Next 16 o middleware é `src/proxy.ts`.
+- Sessão: `obterPerfil()`/`exigirPerfil()` em `src/lib/sessao.ts` (`use cache: private`); no cliente, `usePerfil()` dentro de `<Suspense>`. Autorização de verdade é o RLS; o proxy só redireciona.
+- Mutações por server actions em `src/lib/acoes/`, validadas com zod; `redirect()` fora de `try/catch`.
 
 ## Fases (docs/ACERVO.md, seção 6)
 
 1. ✅ Base: Next.js + Tailwind + tokens + fontes + casca responsiva com dados fictícios.
-2. Banco e login (Supabase, RLS, middleware).
+2. ✅ Banco e login (Supabase, RLS, proxy).
 3. Acervo: índice por ano/mês, ficha com rota interceptada.
 4. Upload (compressão, HEIC, EXIF).
 5. Escritos (rascunho/publicado).

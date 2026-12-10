@@ -133,8 +133,15 @@
   .arch .plate, .arch .plate::before, .arch .img { border-radius: 999px 999px 0 0; }
 
   /* divisor de fases da lua */
-  .orn { border: 0; text-align: center; margin: 24px 0; color: var(--soft); font: 15px var(--disp); }
-  .orn::before { content: "— ☾ ✦ ☽ —"; }
+  /*
+    O <hr> nasce com overflow: hidden (folha padrão do Chrome/Edge) e o preflight zera a altura:
+    o ornamento em ::before ficava recortado (também no protótipo). Aqui ele ganha a própria linha.
+  */
+  .orn {
+    border: 0; text-align: center; margin: 24px 0; color: var(--soft); font: 15px/1 var(--disp);
+    height: auto; overflow: visible;
+  }
+  .orn::before { content: "— ☾ ✦ ☽ —"; display: block; }
 
   /* ---------- Acervo ---------- */
   .featw { margin: 26px 0 6px; position: relative; }
@@ -273,6 +280,29 @@
     select.in option:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
   }
 
+  /* alerta de formulário: tinta, filete à esquerda e ✦ (estado nunca só por cor, nunca verde) */
+  .alerta {
+    font: 12px/1.4 var(--mono); letter-spacing: .04em; color: var(--ink); overflow-wrap: anywhere;
+    border-left: 1px solid var(--ink); padding: 2px 0 2px 14px; margin: 18px 0 0;
+  }
+  .alerta::before { content: "✦ "; color: var(--soft); }
+  .alerta[hidden] { display: none; }
+
+  /* ---------- entrada (login) ---------- */
+  .entrada { min-height: 100dvh; }
+  .entrada-col { max-width: 440px; margin-inline: auto; padding-top: clamp(0px, 6vh, 64px); }
+  .entrada-form { margin-top: 6px; }
+  .entrada-form .pill:disabled { opacity: .45; cursor: progress; }
+  .entrada .orn { margin-top: 40px; }
+
+  /* conta na barra superior: o alvo tem 44px, mas a margem negativa preserva a altura da barra */
+  .conta { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .conta-nome { overflow-wrap: anywhere; }
+  .conta-sair {
+    min-height: 44px; margin-block: -14px; padding: 0 2px; color: var(--ink);
+    text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+  }
+
   /* aviso */
   .toast {
     position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); z-index: 40; background: var(--glass);
@@ -358,6 +388,7 @@
     .irow:hover .t, .erow:hover .t { font-style: italic; }
     .nav .plus:hover { transform: rotate(90deg); }
     .sn:hover { padding-left: 6px; color: var(--ink); }
+    .conta-sair:hover { text-decoration-color: var(--ink); }
     select.in option:not(:checked):hover { background: color-mix(in srgb, var(--ice) 45%, transparent); }
   }
 }

@@ -7,7 +7,8 @@ import { Registro } from "@/components/registrar/Registro";
 import { useAcervo } from "@/lib/acervo-store";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { Conta } from "./Conta";
 
 const SALAS = [
   { href: "/acervo", rotulo: "Acervo" },
@@ -70,6 +71,9 @@ export function Casca({ children }: { children: ReactNode }) {
       <div className="mn">
         <header className="top">
           <span className="mono text-soft">dados de exemplo</span>
+          <Suspense fallback={null}>
+            <Conta />
+          </Suspense>
         </header>
         <main>{children}</main>
       </div>
