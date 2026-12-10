@@ -37,6 +37,7 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
 2. ✅ Banco e login (Supabase, RLS, proxy).
 3. Acervo: índice por ano/mês, ficha com rota interceptada.
 4. Upload (compressão, HEIC, EXIF).
+   - Incluir **apagar peça** (adiado da Fase 3 para remover também as fotos do Storage, principal e `_thumb`): link discreto "Apagar peça" no fim do formulário de edição, só para quem postou; confirmação dentro da gaveta ("Apagar" / "Manter"), sem `confirm()`; fecha a ficha e avisa "AC-… apagada"; o tombo não é reaproveitado. Mesmo padrão depois em Escritos e Desejos.
 5. Escritos (rascunho/publicado).
 6. Desejos (`marcar_vivido` e fluxo completo).
 7. Música tema, PWA, polimento e deploy.
