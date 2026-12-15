@@ -16,6 +16,8 @@ type Enums = {
   status_escrito: "rascunho" | "publicado";
   categoria_desejo: "objeto" | "experiencia";
   status_desejo: "desejado" | "planejando" | "vivido";
+  status_restaurante: "a_provar" | "visitado";
+  voltaria: "sim" | "talvez" | "nao";
 };
 
 type MemoriaRow = {
@@ -30,6 +32,7 @@ type MemoriaRow = {
   musica_artista: string | null;
   musica_url: string | null;
   desejo_origem_id: string | null;
+  restaurante_origem_id: string | null;
   criado_por: string;
   criado_em: string;
   atualizado_em: string;
@@ -107,6 +110,8 @@ export type Database = {
           musica_titulo?: string | null;
           musica_artista?: string | null;
           musica_url?: string | null;
+          /** "Levar para o Acervo": só na criação. */
+          restaurante_origem_id?: string | null;
           criado_por?: string;
         };
         Update: {
@@ -122,6 +127,7 @@ export type Database = {
         Relationships: [
           { foreignKeyName: "memorias_desejo_origem_id_fkey"; columns: ["desejo_origem_id"]; isOneToOne: true; referencedRelation: "desejos"; referencedColumns: ["id"] },
           { foreignKeyName: "memorias_criado_por_fkey"; columns: ["criado_por"]; isOneToOne: false; referencedRelation: "perfis"; referencedColumns: ["id"] },
+          { foreignKeyName: "memorias_restaurante_origem_id_fkey"; columns: ["restaurante_origem_id"]; isOneToOne: false; referencedRelation: "restaurantes"; referencedColumns: ["id"] },
         ];
       };
       memoria_fotos: {
@@ -215,6 +221,111 @@ export type Database = {
           { foreignKeyName: "escritos_memoria_id_fkey"; columns: ["memoria_id"]; isOneToOne: false; referencedRelation: "memorias"; referencedColumns: ["id"] },
         ];
       };
+      restaurantes: {
+        Row: {
+          id: string;
+          tombo: string;
+          nome: string;
+          onde: string | null;
+          link_url: string | null;
+          cozinhas: string[];
+          por_que: string | null;
+          faixa_preco: number | null;
+          aceita_vr: boolean | null;
+          status: Enums["status_restaurante"];
+          visitado_em: string | null;
+          voltariamos: Enums["voltaria"] | null;
+          criado_por: string;
+          criado_em: string;
+          atualizado_em: string;
+        };
+        Insert: {
+          id?: string;
+          nome: string;
+          onde?: string | null;
+          link_url?: string | null;
+          cozinhas?: string[];
+          por_que?: string | null;
+          faixa_preco?: number | null;
+          aceita_vr?: boolean | null;
+          criado_por?: string;
+        };
+        Update: {
+          nome?: string;
+          onde?: string | null;
+          link_url?: string | null;
+          cozinhas?: string[];
+          por_que?: string | null;
+          faixa_preco?: number | null;
+          aceita_vr?: boolean | null;
+          status?: Enums["status_restaurante"];
+          visitado_em?: string | null;
+          voltariamos?: Enums["voltaria"] | null;
+        };
+        Relationships: [
+          { foreignKeyName: "restaurantes_criado_por_fkey"; columns: ["criado_por"]; isOneToOne: false; referencedRelation: "perfis"; referencedColumns: ["id"] },
+        ];
+      };
+      restaurante_avaliacoes: {
+        Row: {
+          id: string;
+          restaurante_id: string;
+          autora_id: string;
+          ambiente: number;
+          comida: number;
+          custo_beneficio: number;
+          prato_preferido: string | null;
+          nota: string | null;
+          criado_em: string;
+          atualizado_em: string;
+        };
+        Insert: {
+          id?: string;
+          restaurante_id: string;
+          autora_id?: string;
+          ambiente: number;
+          comida: number;
+          custo_beneficio: number;
+          prato_preferido?: string | null;
+          nota?: string | null;
+        };
+        Update: { ambiente?: number; comida?: number; custo_beneficio?: number; prato_preferido?: string | null; nota?: string | null };
+        Relationships: [
+          { foreignKeyName: "restaurante_avaliacoes_restaurante_id_fkey"; columns: ["restaurante_id"]; isOneToOne: false; referencedRelation: "restaurantes"; referencedColumns: ["id"] },
+          { foreignKeyName: "restaurante_avaliacoes_autora_id_fkey"; columns: ["autora_id"]; isOneToOne: false; referencedRelation: "perfis"; referencedColumns: ["id"] },
+        ];
+      };
+      restaurante_fotos: {
+        Row: {
+          id: string;
+          restaurante_id: string;
+          caminho: string;
+          caminho_miniatura: string;
+          largura: number | null;
+          altura: number | null;
+          legenda: string | null;
+          ordem: number;
+          capa: boolean;
+          tecnica: Enums["tecnica_foto"];
+          tecnica_obs: string | null;
+          exif_data: string | null;
+          enviada_por: string;
+          criado_em: string;
+          atualizado_em: string;
+        };
+        /** As fotos entram pela função salvar_fotos_restaurante. */
+        Insert: never;
+        Update: { legenda?: string | null; ordem?: number; capa?: boolean; tecnica?: Enums["tecnica_foto"]; tecnica_obs?: string | null };
+        Relationships: [
+          { foreignKeyName: "restaurante_fotos_restaurante_id_fkey"; columns: ["restaurante_id"]; isOneToOne: false; referencedRelation: "restaurantes"; referencedColumns: ["id"] },
+        ];
+      };
+      fotos_descartadas: {
+        Row: { caminho: string; descartada_em: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -231,6 +342,11 @@ export type Database = {
       salvar_fotos_memoria: {
         Args: { p_memoria_id: string; p_fotos: Json };
         /** Caminhos no Storage das fotos que saíram (principal e _thumb). */
+        Returns: string[];
+      };
+      salvar_fotos_restaurante: {
+        Args: { p_restaurante_id: string; p_fotos: Json };
+        /** Caminhos no Storage das fotos que saíram (já na fila fotos_descartadas). */
         Returns: string[];
       };
     };

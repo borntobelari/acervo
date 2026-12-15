@@ -19,7 +19,8 @@ export function CabecalhoPagina({
     <>
       <div className={orbe ? `orb orb-${orbe}` : "orb"} aria-hidden="true" />
       <p className="mono eyebrow text-soft">{linha}</p>
-      <h1 className="h1 disp">{titulo}</h1>
+      {/* Maiúscula acentuada ("À mesa"): o acento passa da caixa da linha e ganha espaço acima. */}
+      <h1 className={/^[ÀÁÂÃÉÊÍÓÔÕÚ]/.test(titulo) ? "h1 h1-acento disp" : "h1 disp"}>{titulo}</h1>
       <p className="lede">{subtitulo}</p>
     </>
   );

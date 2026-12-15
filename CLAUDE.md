@@ -11,7 +11,7 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
 2. **Zero verde**, em qualquer componente, estado ou gradiente (inclusive sucesso, validação e erro).
 3. **Textos no feminino**, pt-BR, com "Das duas"; **sem numerais romanos**. Nome do pilar: "Acervo" (nunca "Arquivo").
 4. Tokens de cor (`src/styles/tokens.css`), três fontes (Instrument Serif, Newsreader, DM Mono via `next/font`) e ornamentos: moldura dupla, marcas de corte, arco com ✦, divisor de luas, órbitas, filete duplo, carimbo.
-5. Navegação: Acervo, Escritos, Desejos e Registrar (+). Barra inferior no celular; barra lateral (288px) + gaveta no desktop (≥1024px).
+5. Navegação: Acervo, Escritos, Desejos, À mesa e Registrar (+). Barra inferior no celular (Acervo, Escritos, +, Desejos, À mesa); barra lateral (288px) + gaveta no desktop (≥1024px).
 6. **Layout por container** (`.pg` é `container-type: inline-size`): índice compacto em áreas < 760px, completo em áreas largas; peças em destaque visíveis também no celular, em fluxo abaixo do título; 20px de folga entre o rótulo e a estrela dos arcos.
 7. "Lembrança aleatória" **uma única vez por tamanho de tela** (barra lateral no desktop; topo do Acervo no celular).
 8. **Edição** (lápis) em peça, texto e desejo, com permissão só de quem postou; notas por autora (uma por peça). Exceção: desejo **"das duas"** (`dono_id` nulo) as duas editam, mas só quem cadastrou muda o "de quem" e **apaga**.
@@ -56,7 +56,26 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
    - **Deploy:** cabeçalhos de segurança e `noindex` em `next.config.ts`; `robots.ts` bloqueia tudo; `.env.example` e README com o passo a passo da Vercel.
    - **Estados:** Acervo e ficha seguem o padrão de `Estados.tsx` (a ficha abre a gaveta na hora e carrega dentro, como a leitura); `(app)/error.tsx` e `not-found.tsx` no universo visual.
 
+8. ✅ À mesa (restaurantes), ideia das duas, decidida em 2026-12-10. Não incorpora ao Acervo automaticamente.
+   - **Onde está:** migração `20261212120000_restaurantes.sql`; dados em `src/lib/dados/restaurantes.ts`; actions em `src/lib/acoes/restaurantes.ts` (`salvarRestaurante`, `comemosAqui`, `apagarRestaurante`, `levarParaAcervo`); telas em `src/components/mesa/` (`MesaSala`, `FichaRestaurante`, `Comemos`, `Levar`, `campos.tsx` com `Estrelas`, `NotaGeral` e `CamposVisita`). O cadastro e a edição ficam no `Registro` (aba "Restaurante"); num visitado, a edição traz a visita junto.
+   - **Ficha, "Comemos aqui!" e "Levar" são painéis da casca** (`painel.tipo` = `restaurante` / `comemos` / `levar`), sem URL própria; a ficha lê pelo id para mostrar sempre os dados atuais.
+   - **Fotos das duas:** cada arquivo fica na pasta de quem enviou (`enviada_por`), mas as duas tiram fotos de qualquer restaurante. Ao sair, um gatilho põe os arquivos em `fotos_descartadas`, e a política "fotos: apagar descartadas" do Storage deixa qualquer uma apagar o que está na fila. As actions limpam a fila depois de remover do bucket.
+   - "Comemos aqui!" acrescenta as fotos novas às que já existem (a outra pode ter posto fotos nesse meio-tempo) e mantém a capa que já havia.
+   - **Sala "À mesa"**, com o mesmo rótulo na barra lateral, na barra inferior e no título da sala ("Restaurantes" não cabe no celular: cada coluna tem uns 74px em 375px). Rota `/mesa`. A barra inferior passa a ser Acervo, Escritos, +, Desejos, À mesa (`grid-template-columns: 1fr 1fr 64px 1fr 1fr`). **A regra 5 passa a incluir À mesa.** A contagem na barra lateral mostra os "a provar". Cabeçalho no padrão de Desejos, ex.: linha "roteiro ✦ à mesa", subtítulo "onde queremos comer e onde já comemos juntas.".
+   - **Item "restaurante"**, tombo **RE-AAAA.NNN** (incluir `RE` no check de `tombo_contadores` e o gatilho `definir_tombo('RE')`). O Registrar (+) ganha o tipo "Restaurante". Sempre "das duas" (sem "de quem"): as duas editam e só quem cadastrou apaga (padrão "apagar", aviso "RE-… apagado").
+   - **Cadastro:** nome, onde, link opcional (Maps/Instagram), tipo de cozinha (etiquetas livres), por quê/quem indicou, **faixa de preço** ($ a $$$$, informativa, fora da média) e **aceita VR** (sim / não / não sabemos; nulo = não sabemos). Faixa e VR ficam no restaurante (dá para saber antes de ir) e podem ser editadas a qualquer momento.
+   - **Status:** `a_provar` / `visitado`, com `visitado_em` (check no estilo de `desejos_vivido_com_data`). A lista mostra "A provar" e, abaixo, **"Visitados"** com carimbo, como os Vividos.
+   - **"Comemos aqui!"** abre uma folha (como `Vivemos.tsx`): data da visita, fotos (opcionais; mesmo pipeline de `useFotos`/`CampoFotos`, tabela `restaurante_fotos` e função `salvar_fotos_restaurante` no padrão de `salvar_fotos_memoria`), a avaliação de quem está logada e "Voltaríamos?" (sim / talvez / não). Nada muda até "Salvar", por isso não há fluxo de desfazer; tudo se corrige pelo lápis.
+   - **Avaliação por autora** (`restaurante_avaliacoes`, `unique (restaurante_id, autora_id)`, cada uma edita só a sua, como `memoria_notas`): **Ambiente**, **Comida** e **Custo-benefício** ("valeu o que pagamos?"), de 1 a 5 em ✦, as três obrigatórias ao avaliar; mais prato preferido e nota em texto. A outra avalia depois, pelo lápis.
+   - **Nota geral:** média das três categorias de cada autora e depois média entre as autoras que avaliaram (se só uma avaliou, vale só a dela). Exibir sempre o número escrito com uma casa e vírgula ("✦ 4,3"), nunca só estrelas; o cartão mostra também as duas vozes.
+   - **Filtros:** Todos / A provar / Visitados, mais o chip "Aceita VR". Visitados ordenados pela nota geral.
+   - **"Levar para o Acervo"** (opcional, só em visitados): abre o Registrar de peça preenchido (categoria `restaurante`, título = nome, local = onde, data = visita). Escolhem-se quais fotos do restaurante vão junto (copiadas no Storage, arquivos independentes) e dá para adicionar outras. Vínculo em `memorias.restaurante_origem_id` (`on delete set null`); o cartão mostra "ver peça" e a ficha mostra "do caderno À mesa". Apagar a peça não mexe no restaurante.
+   - Restaurantes **não** entram na "Lembrança aleatória".
+   - **Deploy:** aplicar a migração **antes** de publicar o código (a leitura das memórias já pede `restaurante_origem_id`).
+
 ## Implementações futuras (ainda não decididas; não implementar sem combinar)
+
+- **Revisitas em "À mesa"**: hoje é uma visita por restaurante. Ideia: nos visitados, um botão "Voltamos!" que soma uma visita e atualiza a data da última ("fomos 3 vezes, a última em out/2026"). Pode evoluir para uma tabela de visitas (data e fotos por visita) se fizer falta.
 
 - **Desejo "planejando"**: o enum `status_desejo` já tem `planejando`, mas nenhuma tela usa. Seria o meio-termo entre sonhar e viver: o desejo que virou plano concreto (data marcada, ingresso comprado, viagem reservada).
   - Marcar: no formulário do desejo, um segmentado "Desejado / Planejando", como "Rascunho / Publicado" nos Escritos; dá para voltar a qualquer momento.
