@@ -11,9 +11,11 @@
   - a música tema (requisições por faixa de bytes).
 
   Navegação: sempre pela rede; só sem conexão mostra /offline.html.
+  Avisos (push; CLAUDE.md, fase 9): mostra o aviso que o servidor mandou e, ao tocar,
+  abre o app no caminho dele (só caminhos internos).
   Para publicar uma mudança neste arquivo, troque VERSAO (o activate limpa os caches antigos).
 */
-const VERSAO = "acervo-v1";
+const VERSAO = "acervo-v2";
 const CACHE = `${VERSAO}-estaticos`;
 const OFFLINE = "/offline.html";
 const PRECACHE = [OFFLINE, "/icon.svg", "/icones/icone-192.png", "/icones/icone-512.png"];
@@ -82,4 +84,72 @@ self.addEventListener("fetch", (event) => {
   }
   if (estatico(url)) event.respondWith(cacheAntes(request));
   // O resto (RSC, /_next/image, música, manifesto...) segue direto para a rede.
+});
+
+// ---------------------------------------------------------------------------
+// Avisos
+// ---------------------------------------------------------------------------
+
+/** Só caminhos do próprio app ("/acervo/AC-2026.014"); qualquer outra coisa abre o Acervo. */
+function caminhoInterno(c) {
+  return typeof c === "string" && c.startsWith("/") && !c.startsWith("//") && !c.startsWith("/\\") ? c : "/acervo";
+}
+
+async function mostrarAviso(aviso) {
+  const etiqueta = String(aviso.etiqueta || "acervo");
+  let { titulo, corpo, url } = aviso;
+  let n = 1;
+
+  // Vários seguidos do mesmo tipo (ex.: 5 peças de uma vez): um aviso só, com a contagem.
+  if (aviso.agrupado) {
+    const anteriores = await self.registration.getNotifications({ tag: etiqueta });
+    n = (anteriores[0]?.data?.n ?? 0) + 1;
+    if (n > 1) {
+      titulo = aviso.agrupado.titulo;
+      corpo = aviso.agrupado.corpo.replace("{n}", String(n));
+      url = aviso.agrupado.url;
+    }
+  }
+
+  await self.registration.showNotification(String(titulo || "Acervo"), {
+    body: String(corpo || ""),
+    tag: etiqueta,
+    icon: "/icones/icone-192.png",
+    badge: "/icones/badge-96.png",
+    lang: "pt-BR",
+    data: { url: caminhoInterno(url), n },
+  });
+}
+
+self.addEventListener("push", (event) => {
+  let aviso;
+  try {
+    aviso = event.data ? event.data.json() : null;
+  } catch {
+    aviso = null;
+  }
+  // O navegador exige um aviso visível para cada push recebido.
+  event.waitUntil(mostrarAviso(aviso || { titulo: "Acervo", corpo: "Uma novidade no Acervo ✦", url: "/acervo" }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const destino = new URL(caminhoInterno(event.notification.data?.url), self.location.origin).href;
+
+  event.waitUntil(
+    (async () => {
+      const janelas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const aberta = janelas.find((j) => new URL(j.url).origin === self.location.origin);
+      if (aberta) {
+        try {
+          const navegada = await aberta.navigate(destino);
+          await (navegada ?? aberta).focus();
+          return;
+        } catch {
+          // Janela que o service worker não controla: abre uma nova.
+        }
+      }
+      await self.clients.openWindow(destino);
+    })(),
+  );
 });

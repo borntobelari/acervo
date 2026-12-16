@@ -326,6 +326,15 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      avisos_inscricoes: {
+        Row: { id: string; perfil_id: string; endpoint: string; chave_p256dh: string; chave_auth: string; criado_em: string };
+        /** As inscrições entram pela função inscrever_aviso. */
+        Insert: never;
+        Update: never;
+        Relationships: [
+          { foreignKeyName: "avisos_inscricoes_perfil_id_fkey"; columns: ["perfil_id"]; isOneToOne: false; referencedRelation: "perfis"; referencedColumns: ["id"] },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -348,6 +357,19 @@ export type Database = {
         Args: { p_restaurante_id: string; p_fotos: Json };
         /** Caminhos no Storage das fotos que saíram (já na fila fotos_descartadas). */
         Returns: string[];
+      };
+      inscrever_aviso: {
+        Args: { p_endpoint: string; p_p256dh: string; p_auth: string };
+        Returns: undefined;
+      };
+      /** Aparelhos da outra (quem cria algo avisa a outra, nunca a si mesma). */
+      destinos_aviso: {
+        Args: Record<string, never>;
+        Returns: { endpoint: string; chave_p256dh: string; chave_auth: string }[];
+      };
+      descartar_inscricao: {
+        Args: { p_endpoint: string };
+        Returns: undefined;
       };
     };
     Enums: Enums;

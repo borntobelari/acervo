@@ -37,11 +37,24 @@ Estado atual: Fase 7 (música tema, PWA, polimento e preparação para o deploy)
   Ao mudar o `sw.js`, troque a constante `VERSAO`.
 - Para testar a instalação localmente: `npm run build && npm start` (o service worker não roda no `next dev`).
 
+## Avisos (push)
+
+- Quem cria algo avisa a outra no celular: peça nova, "Vivemos isso!", escrito publicado (rascunho nunca),
+  desejo novo, restaurante novo, "Comemos aqui!"/avaliação nova e nota nova numa peça. Edições não avisam.
+- Cada uma liga no próprio aparelho, pelo botão "avisos" na barra de cima (ao lado do "sair").
+  Precisa do app instalado (Android: Chrome; iPhone: iOS 16.4+ e adicionado à tela de início).
+- Chaves: `npx web-push generate-vapid-keys` uma vez; a pública em `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, a privada em
+  `VAPID_PRIVATE_KEY` e um contato em `VAPID_SUBJECT` (`mailto:...` ou o endereço do app). Trocar as chaves depois
+  desliga os avisos dos aparelhos: cada uma liga de novo.
+- O envio sai das server actions depois da resposta (`after`), por `src/lib/avisos/enviar.ts`; os textos ficam em
+  `src/lib/avisos/textos.ts`. O botão só aparece em produção (`npm run build && npm start`).
+
 ## Deploy (Vercel)
 
 1. Importe o repositório na Vercel (framework Next.js, comandos padrão).
 2. **Environment Variables** (Production e Preview): `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-   `SUPABASE_SERVICE_ROLE_KEY` só se algum script de servidor precisar (o app não usa). Opcionais: `NEXT_PUBLIC_TEMA_*`.
+   `SUPABASE_SERVICE_ROLE_KEY` só se algum script de servidor precisar (o app não usa). Avisos: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (ver "Avisos"). Opcionais: `NEXT_PUBLIC_TEMA_*`.
 3. Região das funções perto do banco (ex.: `gru1`, São Paulo) em Project Settings → Functions.
 4. No Supabase, **Authentication → URL Configuration**: `Site URL` com o domínio da Vercel (e os domínios de preview em "Redirect URLs", se usar).
 5. Checklist (docs/ACERVO.md, 4.5): RLS em todas as tabelas, cadastro público desligado, bucket `fotos` privado,

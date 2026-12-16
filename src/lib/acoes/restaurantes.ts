@@ -1,8 +1,11 @@
 "use server";
 
+import { avisarOutra } from "@/lib/avisos/enviar";
+import { avisoAvaliou, avisoPecaNova, avisoRestaurante, avisoVisitado } from "@/lib/avisos/textos";
+import { mediaAvaliacao } from "@/lib/categorias";
 import { TAG_MEMORIAS } from "@/lib/dados/memorias";
 import { TAG_RESTAURANTES } from "@/lib/dados/restaurantes";
-import { exigirPerfil } from "@/lib/sessao";
+import { exigirPerfil, type Perfil } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { updateTag } from "next/cache";
 import { z } from "zod";
@@ -105,9 +108,15 @@ async function gravarFotos(supabase: Cliente, restauranteId: string, fotos: Foto
 
 /**
  * Avaliação de quem está logada (uma por restaurante): cria, troca ou, se vier toda vazia,
- * apaga. Sem upsert, pelo mesmo motivo das notas das peças (colunas que não mudam).
+ * apaga ("criada" quando não havia: a outra recebe aviso). Sem upsert, pelo mesmo motivo
+ * das notas das peças (colunas que não mudam).
  */
-async function gravarAvaliacao(supabase: Cliente, restauranteId: string, autoraId: string, v: z.output<typeof esquemaVisita>) {
+async function gravarAvaliacao(
+  supabase: Cliente,
+  restauranteId: string,
+  autoraId: string,
+  v: z.output<typeof esquemaVisita>,
+): Promise<"criada" | "ok" | false> {
   const { data: atual, error } = await supabase
     .from("restaurante_avaliacoes")
     .select("id")
@@ -117,9 +126,9 @@ async function gravarAvaliacao(supabase: Cliente, restauranteId: string, autoraI
   if (error) return false;
 
   if (!v.ambiente) {
-    if (!atual) return true;
+    if (!atual) return "ok";
     const { error: e } = await supabase.from("restaurante_avaliacoes").delete().eq("id", atual.id);
-    return !e;
+    return !e && "ok";
   }
   const campos = {
     ambiente: v.ambiente, comida: v.comida, custo_beneficio: v.custoBeneficio,
@@ -127,10 +136,28 @@ async function gravarAvaliacao(supabase: Cliente, restauranteId: string, autoraI
   };
   if (atual) {
     const { error: e } = await supabase.from("restaurante_avaliacoes").update(campos).eq("id", atual.id);
-    return !e;
+    return !e && "ok";
   }
   const { error: e } = await supabase.from("restaurante_avaliacoes").insert({ ...campos, restaurante_id: restauranteId, autora_id: autoraId });
-  return !e;
+  return !e && "criada";
+}
+
+/**
+ * Aviso da avaliação nova: a média de quem avaliou e, se a outra já tinha avaliado,
+ * a nota geral com as duas (mesma conta de notaGeral).
+ */
+async function avisarAvaliacao(supabase: Cliente, perfil: Perfil, restauranteId: string, nome: string, v: z.output<typeof esquemaVisita>) {
+  const { data: outra } = await supabase
+    .from("restaurante_avaliacoes")
+    .select("ambiente, comida, custo_beneficio")
+    .eq("restaurante_id", restauranteId)
+    .neq("autora_id", perfil.id)
+    .maybeSingle();
+  const media = mediaAvaliacao(v);
+  const geral = outra
+    ? (media + mediaAvaliacao({ ambiente: outra.ambiente, comida: outra.comida, custoBeneficio: outra.custo_beneficio })) / 2
+    : null;
+  avisarOutra(avisoAvaliou(perfil.nome, nome, restauranteId, media, geral));
 }
 
 /** Visita: data e "voltaríamos" no restaurante, avaliação de quem salva e fotos. */
@@ -140,12 +167,14 @@ async function gravarVisita(
   restauranteId: string,
   v: z.output<typeof esquemaVisita>,
   fotos: FotoValidada[],
-): Promise<{ ok: true; tombo: string; avaliacaoOk: boolean } | { ok: false; falha: ResultadoRestaurante }> {
+): Promise<
+  { ok: true; tombo: string; nome: string; avaliacao: Awaited<ReturnType<typeof gravarAvaliacao>> } | { ok: false; falha: ResultadoRestaurante }
+> {
   const { data: salvo, error } = await supabase
     .from("restaurantes")
     .update({ status: "visitado", visitado_em: v.data, voltariamos: v.voltariamos || null })
     .eq("id", restauranteId)
-    .select("tombo")
+    .select("tombo, nome")
     .maybeSingle();
   if (error) return { ok: false, falha: falha(ERRO_CONEXAO) };
   if (!salvo) return { ok: false, falha: falha("Este restaurante não está mais em “À mesa”.") };
@@ -153,8 +182,8 @@ async function gravarVisita(
   if (!(await gravarFotos(supabase, restauranteId, fotos))) {
     return { ok: false, falha: falha("A visita foi salva, mas as fotos não. Tente salvar de novo.", "fotos") };
   }
-  const avaliacaoOk = await gravarAvaliacao(supabase, restauranteId, perfilId, v);
-  return { ok: true, tombo: salvo.tombo, avaliacaoOk };
+  const avaliacao = await gravarAvaliacao(supabase, restauranteId, perfilId, v);
+  return { ok: true, tombo: salvo.tombo, nome: salvo.nome, avaliacao };
 }
 
 // ---------------------------------------------------------------------------
@@ -212,10 +241,11 @@ export async function salvarRestaurante(entrada: EntradaRestaurante): Promise<Re
     const { data: criado, error } = await supabase
       .from("restaurantes")
       .insert({ ...campos, criado_por: perfil.id })
-      .select("tombo")
+      .select("id, tombo")
       .single();
     if (error || !criado) return falha(ERRO_CONEXAO);
     updateTag(TAG_RESTAURANTES);
+    avisarOutra(avisoRestaurante(perfil.nome, nome, campos.onde, criado.id));
     return { ok: true, tombo: criado.tombo, nova: true, aviso: `Na lista: ${criado.tombo}` };
   }
 
@@ -244,7 +274,9 @@ export async function salvarRestaurante(entrada: EntradaRestaurante): Promise<Re
       updateTag(TAG_RESTAURANTES);
       return r.falha;
     }
-    if (!r.avaliacaoOk) aviso = "Alterações salvas, mas a avaliação não. Tente de novo.";
+    if (!r.avaliacao) aviso = "Alterações salvas, mas a avaliação não. Tente de novo.";
+    // A segunda voz costuma chegar por aqui, pelo lápis.
+    if (r.avaliacao === "criada") await avisarAvaliacao(supabase, perfil, id, r.nome, visita.v);
   }
 
   updateTag(TAG_RESTAURANTES);
@@ -298,11 +330,13 @@ export async function comemosAqui(entrada: EntradaComemos): Promise<ResultadoRes
   const r = await gravarVisita(supabase, perfil.id, id.data, v.data, lista);
   updateTag(TAG_RESTAURANTES);
   if (!r.ok) return r.falha;
+  if (r.avaliacao === "criada") await avisarAvaliacao(supabase, perfil, id.data, r.nome, v.data);
+  else avisarOutra(avisoVisitado(perfil.nome, r.nome, id.data));
   return {
     ok: true,
     tombo: r.tombo,
     nova: false,
-    aviso: r.avaliacaoOk ? `${r.tombo} em “Visitados”` : `${r.tombo} em “Visitados”, mas a avaliação não. Edite para tentar de novo.`,
+    aviso: r.avaliacao ? `${r.tombo} em “Visitados”` : `${r.tombo} em “Visitados”, mas a avaliação não. Edite para tentar de novo.`,
   };
 }
 
@@ -460,5 +494,6 @@ export async function levarParaAcervo(entrada: EntradaLevar): Promise<ResultadoL
 
   updateTag(TAG_MEMORIAS);
   updateTag(TAG_RESTAURANTES);
+  avisarOutra(avisoPecaNova(perfil.nome, titulo, peca.tombo));
   return { ok: true, tombo: peca.tombo, aviso };
 }

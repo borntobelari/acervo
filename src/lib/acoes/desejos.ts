@@ -1,5 +1,7 @@
 "use server";
 
+import { avisarOutra } from "@/lib/avisos/enviar";
+import { avisoDesejo, avisoVivido, type DonoDesejo } from "@/lib/avisos/textos";
 import { TAG_DESEJOS } from "@/lib/dados/desejos";
 import { TAG_MEMORIAS } from "@/lib/dados/memorias";
 import { exigirPerfil } from "@/lib/sessao";
@@ -52,6 +54,9 @@ const esquemaDesejo = z.object({
 });
 
 const falhaDesejo = (erro: string, campo: CampoDesejo | null = null): ResultadoDesejo => ({ ok: false, erro, campo });
+
+/** "De quem", visto por quem recebe o aviso: o "dela" de quem anotou é um desejo de quem recebe. */
+const DONO_NO_AVISO = { duas: "duas", eu: "quem-anotou", ela: "quem-recebe" } as const satisfies Record<string, DonoDesejo>;
 
 /**
  * Cadastrar ou editar um desejo. "De quem" é relativo a quem está logada: "dela" aponta
@@ -116,6 +121,7 @@ export async function salvarDesejo(entrada: EntradaDesejo): Promise<ResultadoDes
   if (error || !criado) return falhaDesejo(ERRO_CONEXAO);
 
   updateTag(TAG_DESEJOS);
+  avisarOutra(avisoDesejo(perfil.nome, titulo, DONO_NO_AVISO[dono]));
   return { ok: true, tombo: criado.tombo, nova: true, aviso: `Desejo guardado: ${criado.tombo}` };
 }
 
@@ -222,5 +228,7 @@ export async function viverDesejo(entrada: EntradaVivido): Promise<ResultadoVivi
 
   updateTag(TAG_MEMORIAS);
   updateTag(TAG_DESEJOS);
+  // A peça leva o título do desejo.
+  avisarOutra(avisoVivido(perfil.nome, peca.titulo, peca.tombo));
   return { ok: true, tombo: peca.tombo, aviso: `Incorporado ao acervo: ${peca.tombo}` };
 }

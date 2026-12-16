@@ -1,5 +1,7 @@
 "use server";
 
+import { avisarOutra } from "@/lib/avisos/enviar";
+import { avisoEscrito } from "@/lib/avisos/textos";
 import { TAG_ESCRITOS } from "@/lib/dados/escritos";
 import { exigirPerfil } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -75,6 +77,8 @@ export async function salvarEscrito(entrada: EntradaEscrito): Promise<ResultadoE
     if (!salvo) return falha("Só quem escreveu o texto pode editá-lo.");
 
     updateTag(TAG_ESCRITOS);
+    // Rascunho nunca avisa (só a autora vê); avisa quando passa a publicado.
+    if (atual.status === "rascunho" && status === "publicado") avisarOutra(avisoEscrito(perfil.nome, titulo, salvo.tombo));
     const aviso =
       atual.status === status
         ? "Alterações salvas"
@@ -92,6 +96,7 @@ export async function salvarEscrito(entrada: EntradaEscrito): Promise<ResultadoE
   if (error || !criado) return falha(ERRO_CONEXAO);
 
   updateTag(TAG_ESCRITOS);
+  if (status === "publicado") avisarOutra(avisoEscrito(perfil.nome, titulo, criado.tombo));
   return {
     ok: true,
     tombo: criado.tombo,

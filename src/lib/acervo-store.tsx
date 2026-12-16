@@ -396,7 +396,7 @@ function useAcervoEstado(
 
   return {
     memorias, escritos, desejos, restaurantes, painel, aviso, tamanhoLeitura, gavetas, fichaAberta, leituraAberta, sorteada,
-    setTamanhoLeitura, fechar, abrirRegistro, sortear, abrirFicha, fecharFicha, fecharLeitura, aoAbrirRotaPorLink,
+    avisar, setTamanhoLeitura, fechar, abrirRegistro, sortear, abrirFicha, fecharFicha, fecharLeitura, aoAbrirRotaPorLink,
     registrarGaveta, registrarFicha, registrarLeitura, editarMemoria, concluirMemoria, concluirEscrito, concluirApagar,
     editarEscrito, editarDesejo, concluirDesejo, vivemosIsso, concluirVivido,
     abrirRestaurante, editarRestaurante, concluirRestaurante, abrirComemos, abrirLevar, concluirPainel,
