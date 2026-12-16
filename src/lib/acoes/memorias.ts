@@ -1,5 +1,7 @@
 "use server";
 
+import { avisarOutra } from "@/lib/avisos/enviar";
+import { avisoNota, avisoPecaNova } from "@/lib/avisos/textos";
 import { TAG_DESEJOS } from "@/lib/dados/desejos";
 import { TAG_MEMORIAS } from "@/lib/dados/memorias";
 import { exigirPerfil } from "@/lib/sessao";
@@ -102,10 +104,11 @@ async function gravarFotos(supabase: Cliente, memoriaId: string, fotos: FotoVali
 
 /**
  * Grava a nota de quem está logada numa peça (uma por autora): cria, troca ou,
- * se vier vazia, apaga. Sem upsert: o ON CONFLICT do PostgREST tentaria atualizar
- * memoria_id/autora_id, colunas que o cliente não pode mudar.
+ * se vier vazia, apaga ("criada" quando não havia nota: a outra recebe aviso). Sem upsert:
+ * o ON CONFLICT do PostgREST tentaria atualizar memoria_id/autora_id, colunas que o cliente
+ * não pode mudar.
  */
-async function gravarNota(supabase: Cliente, memoriaId: string, autoraId: string, texto: string) {
+async function gravarNota(supabase: Cliente, memoriaId: string, autoraId: string, texto: string): Promise<"criada" | "ok" | false> {
   const { data: atual, error } = await supabase
     .from("memoria_notas")
     .select("id")
@@ -115,16 +118,16 @@ async function gravarNota(supabase: Cliente, memoriaId: string, autoraId: string
   if (error) return false;
 
   if (!texto) {
-    if (!atual) return true;
+    if (!atual) return "ok";
     const { error: e } = await supabase.from("memoria_notas").delete().eq("id", atual.id);
-    return !e;
+    return !e && "ok";
   }
   if (atual) {
     const { error: e } = await supabase.from("memoria_notas").update({ texto }).eq("id", atual.id);
-    return !e;
+    return !e && "ok";
   }
   const { error: e } = await supabase.from("memoria_notas").insert({ memoria_id: memoriaId, autora_id: autoraId, texto });
-  return !e;
+  return !e && "criada";
 }
 
 /**
@@ -142,11 +145,14 @@ export async function salvarMemoria(entrada: EntradaMemoria): Promise<ResultadoM
     const dados = esquemaNota.safeParse(entrada);
     if (!dados.success) return falha(dados.error);
 
-    const { data: peca } = await supabase.from("memorias").select("tombo").eq("id", dados.data.id).maybeSingle();
+    const { data: peca } = await supabase.from("memorias").select("tombo, titulo, criado_por").eq("id", dados.data.id).maybeSingle();
     if (!peca) return { ok: false, erro: "Esta peça não está mais no acervo.", campo: null };
-    if (!(await gravarNota(supabase, dados.data.id, perfil.id, dados.data.nota))) return ERRO_GERAL;
+    const gravada = await gravarNota(supabase, dados.data.id, perfil.id, dados.data.nota);
+    if (!gravada) return ERRO_GERAL;
 
     updateTag(TAG_MEMORIAS);
+    // Nota nova na peça da outra: ela fica sabendo (trocar ou apagar a nota não avisa).
+    if (gravada === "criada" && peca.criado_por !== perfil.id) avisarOutra(avisoNota(perfil.nome, peca.titulo, peca.tombo));
     return { ok: true, tombo: peca.tombo, nova: false, aviso: dados.data.nota ? "Nota guardada" : "Nota apagada" };
   }
 
@@ -208,6 +214,7 @@ export async function salvarMemoria(entrada: EntradaMemoria): Promise<ResultadoM
 
   const notaOk = !nota || (await gravarNota(supabase, criada.id, perfil.id, nota));
   updateTag(TAG_MEMORIAS);
+  avisarOutra(avisoPecaNova(perfil.nome, titulo, criada.tombo));
   return {
     ok: true,
     tombo: criada.tombo,

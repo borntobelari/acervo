@@ -73,6 +73,23 @@ Referência visual canônica: `prototype/acervo.html` (comparar lado a lado ante
    - Restaurantes **não** entram na "Lembrança aleatória".
    - **Deploy:** aplicar a migração **antes** de publicar o código (a leitura das memórias já pede `restaurante_origem_id`).
 
+9. ✅ Avisos no aparelho (push), ideia das duas, decidida em 2026-12-15. Só push (sem marca "novo" dentro do app), textos completos na tela de bloqueio.
+   - **Quem recebe:** sempre e só a **outra** (quem fez nunca é avisada). Cada uma liga no próprio aparelho, pelo botão "avisos" na barra superior (em `Conta`, ao lado do "sair"), com o estado escrito: "avisos ligados" / "avisos desligados" / "avisos bloqueados" (`aria-pressed`). Só aparece em produção (precisa do service worker) e com as chaves VAPID.
+   - **Onde está:** migração `20261215120000_avisos.sql` (`avisos_inscricoes`, uma linha por aparelho; funções `inscrever_aviso`, `destinos_aviso` e `descartar_inscricao`, `security definer`); textos em `src/lib/avisos/textos.ts`; envio em `src/lib/avisos/enviar.ts` (`avisarOutra`, com `web-push` dentro de `after()`: guardar nunca espera nem falha por causa do push; 404/410 descartam a inscrição); ligar/desligar em `src/lib/acoes/avisos.ts`; botão e `AbrirRestaurantePorAviso` em `src/components/casca/Avisos.tsx`; `push` e `notificationclick` em `public/sw.js`; selo monocromático `public/icones/badge-96.png` (gerado por `scripts/gerar-icones.mjs`).
+   - **Eventos e textos** (`{nome}` = quem fez):
+     - Peça nova (inclui "Levar para o Acervo"): "Nova peça no Acervo" / "{nome} incorporou “{título}” ao Acervo · AC-…".
+     - "Vivemos isso!": "Um desejo foi vivido ✦" / "{nome} marcou “{desejo}” como vivido. A peça AC-… já está no Acervo."
+     - Escrito **publicado** (ao criar publicado ou ao passar de rascunho a publicado; rascunho nunca avisa): "Um escrito novo para você" / "{nome} publicou “{título}” nos Escritos."
+     - Desejo novo: das duas, "Um desejo das duas" / "{nome} anotou: “…”."; senão "Um desejo novo" / "{nome} anotou um desejo dela: “…”." ou "…um desejo seu: “…”." (visto por quem recebe).
+     - Restaurante novo: "Mais um para provar" / "{nome} anotou {restaurante}, em {onde}, no À mesa."
+     - Avaliação nova (no "Comemos aqui!" ou depois, pelo lápis): "{nome} avaliou {restaurante}" / "✦ 4,3 pela {nome}. Falta a sua avaliação." ou, se a outra já avaliou, "…A nota geral ficou ✦ 4,2."
+     - "Comemos aqui!" sem avaliação: "{restaurante} em “Visitados”" / "{nome} marcou a visita. Que tal deixar a sua avaliação?"
+     - Nota nova numa peça da outra (só ao criar a nota): "Uma nota nova" / "{nome} deixou uma nota em “{título}”."
+   - **Edições e exclusões não avisam.**
+   - **Vários seguidos** do mesmo tipo (peças, desejos, restaurantes) viram um aviso só com a contagem ("{nome} incorporou 3 peças ao Acervo."): mesma `tag` e o service worker soma pelo `data.n`.
+   - **Ao tocar:** abre o item (`/acervo/AC-…`, `/escritos/ES-…`, `/desejos`); restaurante abre `/mesa?r={id}` e a casca abre a ficha (painel) e limpa o endereço. O service worker só aceita caminhos internos.
+   - **Deploy:** aplicar a migração e criar `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` na Vercel (`npx web-push generate-vapid-keys`). Trocar as chaves desliga os avisos de todos os aparelhos.
+
 ## Implementações futuras (ainda não decididas; não implementar sem combinar)
 
 - **Revisitas em "À mesa"**: hoje é uma visita por restaurante. Ideia: nos visitados, um botão "Voltamos!" que soma uma visita e atualiza a data da última ("fomos 3 vezes, a última em out/2026"). Pode evoluir para uma tabela de visitas (data e fotos por visita) se fizer falta.

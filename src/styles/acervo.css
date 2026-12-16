@@ -449,12 +449,13 @@
   .entrada .orn { margin-top: 40px; }
 
   /* conta na barra superior: o alvo tem 44px, mas a margem negativa preserva a altura da barra */
-  .conta { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .conta { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 12px; min-width: 0; }
   .conta-nome { overflow-wrap: anywhere; }
   .conta-sair {
     min-height: 44px; margin-block: -14px; padding: 0 2px; color: var(--ink);
     text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
   }
+  .conta-sair:disabled { color: var(--soft); cursor: progress; }
 
   /* aviso */
   .toast {

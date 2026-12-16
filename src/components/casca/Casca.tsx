@@ -13,6 +13,7 @@ import { pecasCatalogadas } from "@/lib/categorias";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { AbrirRestaurantePorAviso } from "./Avisos";
 import { Conta } from "./Conta";
 
 const SALAS = [
@@ -163,6 +164,9 @@ export function Casca({ children, gaveta }: { children: ReactNode; gaveta: React
       </nav>
 
       {gaveta}
+      <Suspense fallback={null}>
+        <AbrirRestaurantePorAviso />
+      </Suspense>
       {painel?.tipo === "registro" && (
         <Registro key={JSON.stringify([painel.edicao, painel.inicial])} edicao={painel.edicao} inicial={painel.inicial} />
       )}
