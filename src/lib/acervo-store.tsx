@@ -159,7 +159,8 @@ function useAcervoEstado(
 
   useEffect(() => {
     if (!aviso) return;
-    const t = setTimeout(() => setAviso(null), 2800);
+    // Textos longos ficam mais tempo na tela (dá para ler até o fim).
+    const t = setTimeout(() => setAviso(null), Math.max(2800, aviso.texto.length * 70));
     return () => clearTimeout(t);
   }, [aviso]);
 

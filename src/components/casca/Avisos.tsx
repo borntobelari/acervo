@@ -68,6 +68,8 @@ export function Avisos() {
 
   async function ligar() {
     setEstado("ligando");
+    // Em que passo parou, para o aviso de erro dizer onde foi.
+    let etapa = "permissão";
     try {
       const permissao = await Notification.requestPermission();
       if (permissao !== "granted") {
@@ -75,10 +77,13 @@ export function Avisos() {
         if (permissao === "denied") avisar(BLOQUEADOS);
         return;
       }
+      etapa = "service worker";
       const reg = await navigator.serviceWorker.ready;
+      etapa = "cadastro no push";
       const inscricao =
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(CHAVE) }));
+      etapa = "servidor";
       const r = await ligarAvisos(inscricao.toJSON());
       if (!r.ok) {
         await inscricao.unsubscribe().catch(() => {});
@@ -88,9 +93,10 @@ export function Avisos() {
       }
       setEstado("ligados");
       avisar("Avisos ligados neste aparelho");
-    } catch {
+    } catch (e) {
       setEstado("desligados");
-      avisar("Não foi possível ligar os avisos agora. Tente de novo.");
+      const detalhe = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+      avisar(`Não foi possível ligar os avisos agora (${etapa}: ${detalhe}). Tente de novo.`);
     }
   }
 
